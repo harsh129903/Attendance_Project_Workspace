@@ -5,9 +5,11 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shimmer/shimmer.dart'; // <-- ADDED SHIMMER PACKAGE
 
 // --- Server Configuration ---
- String serverBaseUrl = "https://tanisha-prothallium-connie.ngrok-free.dev";
+String serverBaseUrl = "https://tanisha-prothallium-connie.ngrok-free.dev";
+
 void main() {
   runApp(const MyApp());
 }
@@ -41,6 +43,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
+  
+  // --- ADDED FOR PASSWORD VISIBILITY ---
+  bool _isPasswordHidden = true; 
+  // -------------------------------------
 
   Future<void> _login() async {
     setState(() { _isLoading = true; });
@@ -143,16 +149,42 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 20),
                         TextField(
                           controller: _passwordController,
-                          obscureText: true,
+                          // --- CHANGED FOR PASSWORD VISIBILITY ---
+                          obscureText: _isPasswordHidden, 
                           decoration: InputDecoration(
                             labelText: 'Password',
                             prefixIcon: const Icon(Icons.lock_outline),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _isPasswordHidden ? Icons.visibility_off : Icons.visibility,
+                                color: Colors.grey,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _isPasswordHidden = !_isPasswordHidden;
+                                });
+                              },
+                            ),
                           ),
+                          // ---------------------------------------
                         ),
                         const SizedBox(height: 30),
                         _isLoading
-                            ? const CircularProgressIndicator()
+                            // --- CHANGED FOR SHIMMER LOADING ---
+                            ? Shimmer.fromColors(
+                                baseColor: Colors.grey.shade300,
+                                highlightColor: Colors.grey.shade100,
+                                child: Container(
+                                  width: double.infinity,
+                                  height: 56, // Match button height
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              )
+                            // -----------------------------------
                             : SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton(
@@ -336,7 +368,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final bool isCheckedIn = _attendanceStatus == 'Checked In';
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: Colors.grey,
       appBar: AppBar(
         title: Text('Welcome, ${widget.fullName}'),
         backgroundColor: Colors.white,
@@ -405,7 +437,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 60),
               _isLoading
-                  ? const CircularProgressIndicator()
+                  // --- CHANGED FOR SHIMMER LOADING ---
+                  ? Shimmer.fromColors(
+                      baseColor: Colors.grey.shade300,
+                      highlightColor: Colors.grey.shade100,
+                      child: Container(
+                        width: 180,
+                        height: 180,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    )
+                  // -----------------------------------
                   : GestureDetector(
                       onTap: _handleAttendance,
                       child: Container(
@@ -444,7 +489,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 20),
               TextButton.icon(
                   onPressed: () {
-                       Navigator.of(context).push(MaterialPageRoute(
+                        Navigator.of(context).push(MaterialPageRoute(
                           builder: (context) => ApplyLeaveScreen(userId: widget.userId),
                       ));
                   },
@@ -502,7 +547,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: Colors.grey,
       appBar: AppBar(
         title: const Text('Attendance History'),
         backgroundColor: Colors.white,
