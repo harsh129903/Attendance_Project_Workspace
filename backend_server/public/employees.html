@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | GeoPoint</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { darkMode: 'class' }
+        // Apply theme immediately on load to prevent flicker
+        function applyTheme() {
+            const theme = localStorage.getItem('theme');
+            if (theme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+        applyTheme();
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .modal { display: none; transition: opacity 0.3s ease; }
+        #manual-attendance-modal.active, #employee-modal.active { display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 transition-colors duration-200">
+    <div class="flex h-screen">
+        <aside class="sidebar bg-gray-800 text-white w-64 space-y-6 py-7 px-2 absolute inset-y-0 left-0 md:relative md:translate-x-0">
+            <a href="/dashboard" class="text-white flex items-center space-x-2 px-4">
+                <span class="text-2xl font-extrabold">GeoPoint</span>
+            </a>
+            <nav>
+                <a href="/dashboard" class="block py-2.5 px-4 rounded bg-gray-700">
+                    <i class="fas fa-tachometer-alt mr-2"></i> Dashboard
+                </a>
+                <a href="/attendance" class="block py-2.5 px-4 rounded hover:bg-gray-700">
+                    <i class="fas fa-clock mr-2"></i> Attendance
+                </a>
+                <a href="/leaves" class="block py-2.5 px-4 rounded hover:bg-gray-700">
+                    <i class="fas fa-calendar-alt mr-2"></i> Leave Requests
+                </a>
+            </nav>
+        </aside>
+
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <header class="flex justify-between items-center p-4 bg-white dark:bg-gray-800 shadow-md transition-colors duration-200">
+                <h1 class="text-2xl font-bold">Admin Dashboard</h1>
+                <div class="flex items-center space-x-4">
+                    <button id="theme-toggle" class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-yellow-300 focus:outline-none hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                        <i id="theme-icon" class="fas fa-moon"></i>
+                    </button>
+                    
+                    <button id="logout-button" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg">Logout</button>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-6 transition-colors duration-200">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                     <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md flex items-center transition-colors duration-200">
+                         <div class="bg-blue-500 text-white rounded-full p-4 mr-4"><i class="fas fa-users text-xl"></i></div>
+                         <div>
+                             <h3 class="text-gray-500 dark:text-gray-400 text-sm font-medium">Total Employees</h3>
+                             <p id="total-employees" class="text-2xl font-bold">Loading...</p>
+                         </div>
+                     </div>
+
+                     <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md flex items-center transition-colors duration-200">
+                        <div class="bg-yellow-500 text-white rounded-full p-4 mr-4"><i class="fas fa-exclamation-circle text-xl"></i></div>
+                        <div>
+                            <h3 class="text-gray-500 dark:text-gray-400 text-sm font-medium">Pending Leaves</h3>
+                            <p id="pending-leaves" class="text-2xl font-bold">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="employees" class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md mb-8 transition-colors duration-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold">Employee List</h2>
+                        <div class="flex space-x-2">
+                            <button id="open-manual-attendance-modal-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg">Manual Attendance</button>
+                            <button id="add-employee-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg">+ Add Employee</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-white dark:bg-gray-800">
+                            <thead class="bg-gray-200 dark:bg-gray-700">
+                                <tr>
+                                    <th class="py-3 px-4 text-left text-sm">User ID</th>
+                                    <th class="py-3 px-4 text-left text-sm">Full Name</th>
+                                    <th class="py-3 px-4 text-left text-sm">Email</th>
+                                    <th class="py-3 px-4 text-left text-sm">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="employee-modal" class="modal fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full">
+        <div class="relative top-20 mx-auto p-5 border w-full max-w-md shadow-lg rounded-md bg-white dark:bg-gray-800 transition-colors duration-200">
+            <h3 id="modal-title" class="text-lg font-medium text-center mb-4 text-black dark:text-white">Add New Employee</h3>
+            <form id="employee-form" onsubmit="saveEmployee(event)">
+                <input type="hidden" id="userId">
+                <input id="fullName" class="mb-3 px-3 py-2 border rounded-md w-full text-black dark:bg-gray-700 dark:text-white dark:border-gray-600" type="text" placeholder="Full Name" required />
+                <input id="email" class="mb-3 px-3 py-2 border rounded-md w-full text-black dark:bg-gray-700 dark:text-white dark:border-gray-600" type="email" placeholder="Email" required />
+                <input id="password" class="mb-3 px-3 py-2 border rounded-md w-full text-black dark:bg-gray-700 dark:text-white dark:border-gray-600" type="password" placeholder="Password (min. 6 chars)" />
+                <p id="employee-modal-error" class="text-red-500 text-sm mb-2"></p>
+                <button type="submit" id="save-employee-btn" class="w-full bg-blue-500 text-white py-2 rounded-md font-bold">Create</button>
+            </form>
+            <button id="cancel-employee-btn" class="mt-2 w-full bg-gray-200 text-black py-2 rounded-md font-bold hover:bg-gray-300">Cancel</button>
+        </div>
+    </div>
+
+    <div id="manual-attendance-modal" class="modal fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full">
+        <div class="relative top-20 mx-auto p-5 border w-full max-w-md shadow-lg rounded-md bg-white dark:bg-gray-800 transition-colors duration-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-medium text-black dark:text-white">Manual Entry</h3>
+                <button id="close-manual-attendance-modal-btn" class="text-2xl text-gray-500 dark:text-gray-400">&times;</button>
+            </div>
+            <form id="manual-attendance-form" class="space-y-4">
+                <input type="text" name="employeeName" class="w-full px-3 py-2 border rounded text-black dark:bg-gray-700 dark:text-white dark:border-gray-600" placeholder="Employee Name" required>
+                <input type="email" name="employeeEmail" class="w-full px-3 py-2 border rounded text-black dark:bg-gray-700 dark:text-white dark:border-gray-600" placeholder="Email" required>
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="date" id="manualDate" name="date" class="w-full px-3 py-2 border rounded text-black dark:bg-gray-700 dark:text-white dark:border-gray-600" required>
+                    <input type="time" name="time" class="w-full px-3 py-2 border rounded text-black dark:bg-gray-700 dark:text-white dark:border-gray-600" required>
+                </div>
+                <select name="type" class="w-full px-3 py-2 border rounded text-black dark:bg-gray-700 dark:text-white dark:border-gray-600">
+                    <option>Check-in</option>
+                    <option>Check-out</option>
+                </select>
+                <textarea name="reason" rows="2" class="w-full px-3 py-2 border rounded text-black dark:bg-gray-700 dark:text-white dark:border-gray-600" placeholder="Reason" required></textarea>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-md font-bold">Submit</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api/admin';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!sessionStorage.getItem('adminToken')) { window.location.href = '/admin_login.html'; return; }
+            
+            // Initial Data Load
+            fetchUsers(); 
+            fetchPendingLeavesCount();
+            updateThemeIcon(); // Set correct icon on load
+
+            // Theme Toggle Logic
+            const themeBtn = document.getElementById('theme-toggle');
+            themeBtn.addEventListener('click', () => {
+                if (document.documentElement.classList.contains('dark')) {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.setItem('theme', 'light');
+                } else {
+                    document.documentElement.classList.add('dark');
+                    localStorage.setItem('theme', 'dark');
+                }
+                updateThemeIcon();
+            });
+
+            // Event Listeners
+            document.getElementById('logout-button').onclick = () => {
+                sessionStorage.removeItem('adminToken'); window.location.href = '/admin_login.html';
+            };
+
+            document.getElementById('add-employee-btn').onclick = openAddModal;
+            document.getElementById('cancel-employee-btn').onclick = closeModal;
+            document.getElementById('open-manual-attendance-modal-btn').onclick = () => {
+                document.getElementById('manualDate').value = new Date().toISOString().split('T')[0];
+                document.getElementById('manual-attendance-modal').classList.add('active');
+            };
+            document.getElementById('close-manual-attendance-modal-btn').onclick = () => {
+                 document.getElementById('manual-attendance-modal').classList.remove('active');
+            };
+
+            document.getElementById('users-table').addEventListener('click', (e) => {
+                if (e.target.classList.contains('edit-btn')) openEditModal(e.target.dataset.id, e.target.dataset.name, e.target.dataset.email);
+                if (e.target.classList.contains('delete-btn')) deleteUser(e.target.dataset.id);
+            });
+
+            document.getElementById('manual-attendance-form').addEventListener('submit', handleManualAttendanceSubmit);
+        });
+
+        function updateThemeIcon() {
+            const icon = document.getElementById('theme-icon');
+            if (document.documentElement.classList.contains('dark')) {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        }
+
+        async function fetchUsers() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/users`);
+                const users = await res.json();
+                
+                document.getElementById('users-table').innerHTML = users.map(user => `
+                    <tr class="dark:border-gray-700 border-b">
+                        <td class="py-3 px-4">${String(user.user_id).padStart(4, '0')}</td>
+                        <td class="py-3 px-4 font-medium">${user.full_name}</td>
+                        <td class="py-3 px-4 text-gray-500 dark:text-gray-400">${user.email}</td>
+                        <td class="py-3 px-4">
+                            <button class="edit-btn bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600 text-sm" data-id="${user.user_id}" data-name="${user.full_name}" data-email="${user.email}">Edit</button>
+                            <button class="delete-btn bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 ml-2 text-sm" data-id="${user.user_id}">Delete</button>
+                        </td>
+                    </tr>`).join('');
+                document.getElementById('total-employees').textContent = users.length;
+            } catch (e) { console.error(e); }
+        }
+
+        async function fetchPendingLeavesCount() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/leaves`);
+                const leaves = await res.json();
+                const pendingCount = leaves.filter(l => l.status === 'Pending').length;
+                document.getElementById('pending-leaves').textContent = pendingCount;
+            } catch (e) { console.error(e); }
+        }
+
+        // Modal Functions
+        const employeeModal = document.getElementById('employee-modal');
+        const form = document.getElementById('employee-form');
+        const passwordField = document.getElementById('password');
+
+        function openAddModal() {
+            form.reset(); document.getElementById('modal-title').textContent = 'Add New Employee';
+            document.getElementById('save-employee-btn').textContent = 'Create';
+            passwordField.style.display = 'block'; employeeModal.classList.add('active');
+        }
+        function openEditModal(id, name, email) {
+            form.reset(); document.getElementById('modal-title').textContent = 'Edit Employee';
+            document.getElementById('save-employee-btn').textContent = 'Save Changes';
+            document.getElementById('userId').value = id; document.getElementById('fullName').value = name; document.getElementById('email').value = email;
+            passwordField.style.display = 'none'; employeeModal.classList.add('active');
+        }
+        function closeModal() { employeeModal.classList.remove('active'); document.getElementById('employee-modal-error').textContent = ''; }
+
+        async function saveEmployee(e) {
+            e.preventDefault();
+            const userId = document.getElementById('userId').value;
+            const isEditing = userId !== '';
+            const body = {
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value
+            };
+            if (!isEditing && body.password.length < 6) {
+                document.getElementById('employee-modal-error').textContent = 'Password must be 6+ chars.'; return;
+            }
+            if(isEditing) delete body.password;
+
+            const res = await fetch(isEditing ? `${API_BASE_URL}/users/${userId}` : `${API_BASE_URL}/users`, {
+                method: isEditing ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (res.ok) { closeModal(); fetchUsers(); alert(isEditing ? 'Updated!' : 'Created!'); } 
+            else { document.getElementById('employee-modal-error').textContent = data.error; }
+        }
+
+        async function deleteUser(id) {
+            if(confirm('Are you sure? This deletes their attendance history too.')) {
+                const res = await fetch(`${API_BASE_URL}/users/${id}`, { method: 'DELETE' });
+                if(res.ok) fetchUsers(); else alert('Failed to delete');
+            }
+        }
+
+        async function handleManualAttendanceSubmit(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            try {
+                const res = await fetch(`${API_BASE_URL}/manual-attendance`, {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+                });
+                if(res.ok) { 
+                    alert('Attendance Recorded'); 
+                    e.target.reset(); document.getElementById('manual-attendance-modal').classList.remove('active'); 
+                } else { 
+                    const err = await res.json(); alert(err.error); 
+                }
+            } catch(e) { alert('Error'); }
+        }
+    </script>
+</body>
+</html>

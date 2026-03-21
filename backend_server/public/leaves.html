@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave Requests | GeoPoint</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { darkMode: 'class' }
+        function applyTheme() {
+            const theme = localStorage.getItem('theme');
+            if (theme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+        applyTheme();
+    </script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 transition-colors duration-200">
+    <div class="flex h-screen">
+        <aside class="sidebar bg-gray-800 text-white w-64 space-y-6 py-7 px-2 absolute inset-y-0 left-0 md:relative md:translate-x-0">
+            <a href="/dashboard" class="text-white flex items-center space-x-2 px-4">
+                <span class="text-2xl font-extrabold">GeoPoint</span>
+            </a>
+            <nav>
+                <a href="/dashboard" class="block py-2.5 px-4 rounded hover:bg-gray-700">
+                    <i class="fas fa-tachometer-alt mr-2"></i> Dashboard
+                </a>
+                <a href="/attendance" class="block py-2.5 px-4 rounded hover:bg-gray-700">
+                    <i class="fas fa-clock mr-2"></i> Attendance
+                </a>
+                <a href="/leaves" class="block py-2.5 px-4 rounded bg-gray-700">
+                    <i class="fas fa-calendar-alt mr-2"></i> Leave Requests
+                </a>
+            </nav>
+        </aside>
+
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <header class="flex justify-between items-center p-4 bg-white dark:bg-gray-800 shadow-md transition-colors duration-200">
+                <h1 class="text-2xl font-bold">Leave Management</h1>
+                
+                <div class="flex items-center space-x-4">
+                    <button id="theme-toggle" class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-yellow-300 focus:outline-none hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                        <i id="theme-icon" class="fas fa-moon"></i>
+                    </button>
+
+                    <button id="logout-button" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg">Logout</button>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-6 transition-colors duration-200">
+                <div id="leaves" class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md mb-8 transition-colors duration-200">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-white dark:bg-gray-800">
+                            <thead class="bg-gray-200 dark:bg-gray-700">
+                                <tr>
+                                    <th class="py-3 px-4 text-left text-sm">Employee Name</th>
+                                    <th class="py-3 px-4 text-left text-sm">Dates</th>
+                                    <th class="py-3 px-4 text-left text-sm">Reason</th>
+                                    <th class="py-3 px-4 text-left text-sm">Status</th>
+                                    <th class="py-3 px-4 text-left text-sm">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaves-table" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api/admin';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!sessionStorage.getItem('adminToken')) { window.location.href = '/admin_login.html'; return; }
+            
+            fetchLeaves();
+            updateThemeIcon(); // Set icon on load
+
+            // --- Theme Toggle Logic ---
+            const themeBtn = document.getElementById('theme-toggle');
+            themeBtn.addEventListener('click', () => {
+                if (document.documentElement.classList.contains('dark')) {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.setItem('theme', 'light');
+                } else {
+                    document.documentElement.classList.add('dark');
+                    localStorage.setItem('theme', 'dark');
+                }
+                updateThemeIcon();
+            });
+
+            document.getElementById('logout-button').addEventListener('click', () => {
+                sessionStorage.removeItem('adminToken'); window.location.href = '/admin_login.html';
+            });
+
+            document.getElementById('leaves-table').addEventListener('click', (e) => {
+                if (e.target.classList.contains('approve-btn')) updateLeaveStatus(e.target.dataset.id, 'Approved');
+                if (e.target.classList.contains('reject-btn')) updateLeaveStatus(e.target.dataset.id, 'Rejected');
+            });
+        });
+
+        function updateThemeIcon() {
+            const icon = document.getElementById('theme-icon');
+            if (document.documentElement.classList.contains('dark')) {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            return new Date(dateString).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        async function fetchLeaves() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/leaves`);
+                const leaves = await response.json();
+                document.getElementById('leaves-table').innerHTML = leaves.map(leave => {
+                    const isPending = leave.status === 'Pending';
+                    const actions = isPending ? `
+                        <button class="approve-btn bg-green-500 text-white px-2 py-1 rounded text-xs hover:bg-green-600" data-id="${leave.leave_id}">Approve</button>
+                        <button class="reject-btn bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600 ml-2" data-id="${leave.leave_id}">Reject</button>`
+                        : `<span class="font-semibold ${leave.status === 'Approved' ? 'text-green-600' : 'text-red-600'}">${leave.status}</span>`;
+                    return `
+                        <tr class="dark:border-gray-700 border-b">
+                            <td class="py-3 px-4 font-medium">${leave.full_name}</td>
+                            <td class="py-3 px-4">${formatDate(leave.start_date)} to ${formatDate(leave.end_date)}</td>
+                            <td class="py-3 px-4 text-gray-600 dark:text-gray-400">${leave.reason}</td>
+                            <td class="py-3 px-4">${leave.status}</td>
+                            <td class="py-3 px-4">${actions}</td>
+                        </tr>`;
+                }).join('');
+            } catch (error) { console.error(error); }
+        }
+
+        async function updateLeaveStatus(leaveId, status) {
+            if (!confirm(`Mark this leave as ${status}?`)) return;
+            try {
+                const res = await fetch(`${API_BASE_URL}/leaves/${leaveId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                if (res.ok) fetchLeaves(); else alert('Failed');
+            } catch (e) { alert('Error'); }
+        }
+    </script>
+</body>
+</html>
