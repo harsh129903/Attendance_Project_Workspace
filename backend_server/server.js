@@ -2,29 +2,30 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const db = require('./db');
+const nodemailer = require('nodemailer'); 
+require('dotenv').config();
+
 const app = express();
 const port = 3000;
 
-// --- MIDDLEWARE ---
+// --- MIDDLEWARE CONFIGURATION ---
 app.use(cors());
 app.use(express.json());
-// Serve static files (css, js, images) from the public folder
 app.use(express.static(path.join(__dirname, 'public')));
 
-
 // --- HELPER FUNCTIONS ---
+
 function getDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371e3; // Earth's radius in metres
+  const R = 6371e3; 
   const φ1 = lat1 * Math.PI/180;
   const φ2 = lat2 * Math.PI/180;
   const Δφ = (lat2-lat1) * Math.PI/180;
   const Δλ = (lon2-lon1) * Math.PI/180;
-
   const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
             Math.cos(φ1) * Math.cos(φ2) *
             Math.sin(Δλ/2) * Math.sin(Δλ/2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-  return R * c; // in metres
+  return R * c; 
 }
 
 function formatDistance(distanceInMeters) {
@@ -35,22 +36,91 @@ function formatDistance(distanceInMeters) {
     return `${Math.round(distanceInMeters)} meters`;
 }
 
-// --- API ROUTES ---
+/**
+ * 🚨 THE ULTIMATE SMART SCANNER FIX
+ * Ye database ke bheje gaye nested arrays aur metadata kachre ko hata kar sirf Asli Data nikalega.
+ * Saath hi saare column names ko lowercase kar dega taaki case-sensitivity ka issue hi na rahe.
+ */
+function extractFirstRecord(rows) {
+    if (!rows) return null;
+    
+    // 1. Nested Arrays ko ek seedhi line mein laao
+    const flatArray = Array.isArray(rows) ? rows.flat(Infinity) : [rows];
+    
+    // 2. Har item ko check karo aur Asli Data dhoondho
+    for (let item of flatArray) {
+        if (item && typeof item === 'object') {
+            
+            // 3. Column names ko normalize (lowercase) karo taaki hamesha match hon
+            const normalizedObj = {};
+            for (let key in item) {
+                normalizedObj[key.toLowerCase()] = item[key];
+            }
+            
+            // 4. Agar object ke andar password, email ya user_id hai, matlab yahi asli dabba hai!
+            if (normalizedObj.password !== undefined || 
+                normalizedObj.email !== undefined || 
+                normalizedObj.user_id !== undefined || 
+                normalizedObj.radius_meters !== undefined ||
+                normalizedObj.attendance_id !== undefined ||
+                normalizedObj.leave_id !== undefined) {
+                return normalizedObj;
+            }
+        }
+    }
+    return null;
+}
 
+// --- EMAIL TRANSPORTER SETUP ---
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+    }
+});
+
+// ==========================================
+// --- EMPLOYEE APP API ROUTES ---
+// ==========================================
+
+// Login API for Employees
 app.post('/api/login', async (req, res) => {
+  console.log(`\n[DEBUG] Login request received for email: ${req.body.email}`);
   try {
     const { email, password } = req.body;
     if (!email || !password) {
+        console.log(`[DEBUG] Missing email or password`);
         return res.status(400).json({ error: 'Email and password are required.' });
     }
-    const userResult = await db.query('SELECT * FROM users WHERE email = $1', [email]);
-    if (userResult.rows.length === 0) {
+
+    // Case-insensitive query taaki 'A' aur 'a' dono chal jayein
+    const userResult = await db.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email.trim()]);
+    
+    if (!userResult || !userResult.rows || userResult.rows.length === 0) {
+        console.log(`[DEBUG] User not found in database`);
         return res.status(404).json({ error: 'User not found' });
     }
-    const user = userResult.rows[0];
-    if (user.password !== password) {
+    
+    // Asli data nikalo
+    const user = extractFirstRecord(userResult.rows);
+
+    if (!user) {
+        console.log(`[DEBUG] Failed to extract user object from database reply.`);
+        return res.status(500).json({ error: 'Failed to process user data' });
+    }
+
+    const dbPassword = user.password ? String(user.password).trim() : "";
+    const inputPassword = password ? String(password).trim() : "";
+
+    console.log(`[DEBUG] Comparing Passwords -> DB: [${dbPassword}], Input: [${inputPassword}]`);
+
+    if (dbPassword !== inputPassword) {
+        console.log(`[DEBUG] Invalid credentials`);
         return res.status(401).json({ error: 'Invalid credentials' });
     }
+    
+    console.log(`[DEBUG] Login successful ✅`);
     res.status(200).json({
       message: 'Login successful',
       userId: user.user_id, 
@@ -63,13 +133,106 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
+// Generate and Send OTP
+app.post('/api/forgot-password', async (req, res) => {
+    const { email } = req.body;
+    console.log(`\n[DEBUG] Forgot password request for email: ${email}`);
+    try {
+        const userResult = await db.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email.trim()]);
+        if (!userResult || !userResult.rows || userResult.rows.length === 0) {
+            return res.status(404).json({ error: 'No user registered with this email!' });
+        }
+
+        const user = extractFirstRecord(userResult.rows);
+        const otp = Math.floor(1000 + Math.random() * 9000).toString();
+        const expiryTime = new Date();
+        expiryTime.setMinutes(expiryTime.getMinutes() + 10);
+
+        await db.query(
+            'UPDATE users SET reset_otp = $1, otp_expiry = $2 WHERE email = $3',
+            [otp, expiryTime, user.email]
+        );
+
+        const employeeName = user.full_name || 'Employee';
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: user.email,
+            subject: 'GeoPoint Attendance - Password Reset OTP',
+            html: `
+                <div style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">
+                    <h2>Hello ${employeeName},</h2>
+                    <p>You requested a password reset. Here is your 4-digit OTP:</p>
+                    <h1 style="color: #0D47A1; letter-spacing: 5px; background: #f4f4f4; padding: 10px; border-radius: 8px; display: inline-block;">${otp}</h1>
+                    <p><i>This OTP is valid for 10 minutes. Do not share it with anyone.</i></p>
+                    <p>Regards,<br><b>HR Team</b></p>
+                </div>
+            `
+        };
+
+        console.log(`[DEBUG] Sending email via Nodemailer...`);
+        await transporter.sendMail(mailOptions);
+        console.log(`[DEBUG] Email sent successfully`);
+        res.status(200).json({ message: 'OTP successfully sent to your email.' });
+
+    } catch (error) {
+        console.error('Error in forgot password:', error);
+        res.status(500).json({ error: 'Server error while sending email.' });
+    }
+});
+
+// Verify OTP and Save New Password
+app.post('/api/reset-password', async (req, res) => {
+    const { email, otp, newPassword } = req.body;
+    try {
+        const userResult = await db.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email.trim()]);
+        if (!userResult || !userResult.rows || userResult.rows.length === 0) {
+            return res.status(404).json({ error: 'User not found.' });
+        }
+
+        const user = extractFirstRecord(userResult.rows);
+
+        if (!user) {
+            return res.status(500).json({ error: 'Failed to extract user data.' });
+        }
+
+        const dbOtp = user.reset_otp || user.resetotp;
+        const dbExpiry = user.otp_expiry || user.otpexpiry;
+
+        if (dbOtp === undefined || dbOtp === null) {
+            return res.status(500).json({ error: 'Database config error: OTP column missing.' });
+        }
+
+        if (String(dbOtp).trim() !== String(otp).trim()) {
+            return res.status(400).json({ error: 'Invalid OTP! Please try again.' });
+        }
+
+        const currentTime = new Date();
+        if (currentTime > new Date(dbExpiry)) {
+            return res.status(400).json({ error: 'OTP has expired. Please request a new one.' });
+        }
+
+        await db.query(
+            'UPDATE users SET password = $1, reset_otp = NULL, otp_expiry = NULL WHERE email = $2',
+            [newPassword, user.email]
+        );
+
+        res.status(200).json({ message: 'Password reset successful! You can now login.' });
+    } catch (error) {
+        console.error('Error in reset password:', error);
+        res.status(500).json({ error: 'Server error while resetting password.' });
+    }
+});
+
+// --- CLOCK IN ---
 app.post('/api/clock-in', async (req, res) => {
   try {
     const { userId, latitude, longitude } = req.body;
     const geofenceResult = await db.query('SELECT * FROM geofence WHERE geofence_id = 1');
-    if (geofenceResult.rows.length === 0) return res.status(500).json({ error: 'Office location not configured.' });
+    if (!geofenceResult || !geofenceResult.rows || geofenceResult.rows.length === 0) {
+        return res.status(500).json({ error: 'Office location not configured.' });
+    }
     
-    const office = geofenceResult.rows[0];
+    const office = extractFirstRecord(geofenceResult.rows);
     const distance = getDistance(latitude, longitude, office.latitude, office.longitude);
 
     if (distance > office.radius_meters) {
@@ -83,7 +246,7 @@ app.post('/api/clock-in', async (req, res) => {
       [userId]
     );
 
-    if (lastAttendanceResult.rows.length > 0) {
+    if (lastAttendanceResult && lastAttendanceResult.rows && lastAttendanceResult.rows.length > 0) {
         return res.status(409).json({ error: 'You are already clocked in.' });
     }
 
@@ -92,9 +255,11 @@ app.post('/api/clock-in', async (req, res) => {
       [userId, latitude, longitude, 'Checked In']
     );
 
+    const attRecord = extractFirstRecord(newAttendance.rows);
+
     res.status(201).json({
       message: 'Clock-in successful!',
-      attendance: newAttendance.rows[0],
+      attendance: attRecord,
     });
   } catch (err) {
     console.error('ERROR IN /api/clock-in:', err);
@@ -102,13 +267,16 @@ app.post('/api/clock-in', async (req, res) => {
   }
 });
 
+// --- CLOCK OUT ---
 app.post('/api/clock-out', async (req, res) => {
   try {
     const { userId, latitude, longitude } = req.body;
     const geofenceResult = await db.query('SELECT * FROM geofence WHERE geofence_id = 1');
-    if (geofenceResult.rows.length === 0) return res.status(500).json({ error: 'Office location not configured.' });
+    if (!geofenceResult || !geofenceResult.rows || geofenceResult.rows.length === 0) {
+        return res.status(500).json({ error: 'Office location not configured.' });
+    }
     
-    const office = geofenceResult.rows[0];
+    const office = extractFirstRecord(geofenceResult.rows);
     const distance = getDistance(latitude, longitude, office.latitude, office.longitude);
 
     if (distance > office.radius_meters) {
@@ -122,17 +290,22 @@ app.post('/api/clock-out', async (req, res) => {
       [userId]
     );
 
-    if (lastAttendanceResult.rows.length === 0) return res.status(404).json({ error: 'No active clock-in found.' });
+    if (!lastAttendanceResult || !lastAttendanceResult.rows || lastAttendanceResult.rows.length === 0) {
+        return res.status(404).json({ error: 'No active clock-in found.' });
+    }
     
-    const attendanceRecord = lastAttendanceResult.rows[0];
+    const attendanceRecord = extractFirstRecord(lastAttendanceResult.rows);
+
     const updatedAttendance = await db.query(
       'UPDATE attendance SET clock_out_time = NOW(), clock_out_latitude = $1, clock_out_longitude = $2, status = $3 WHERE attendance_id = $4 RETURNING *',
       [latitude, longitude, 'Checked Out', attendanceRecord.attendance_id]
     );
 
+    const updatedRecord = extractFirstRecord(updatedAttendance.rows);
+
     res.status(200).json({
       message: 'Clock-out successful!',
-      attendance: updatedAttendance.rows[0],
+      attendance: updatedRecord,
     });
   } catch (err) {
     console.error('ERROR IN /api/clock-out:', err);
@@ -140,11 +313,12 @@ app.post('/api/clock-out', async (req, res) => {
   }
 });
 
+// --- STATUS & ATTENDANCE ---
 app.get('/api/status/:userId', async (req, res) => {
     try {
         const { userId } = req.params;
         const result = await db.query('SELECT * FROM attendance WHERE user_id = $1 AND clock_out_time IS NULL ORDER BY clock_in_time DESC LIMIT 1', [userId]);
-        res.json({ status: result.rows.length > 0 ? 'Checked In' : 'Checked Out' });
+        res.json({ status: (result && result.rows && result.rows.length > 0) ? 'Checked In' : 'Checked Out' });
     } catch (err) {
         console.error('ERROR IN /api/status:', err);
         res.status(500).send('Server error');
@@ -155,23 +329,27 @@ app.get('/api/attendance/:userId', async (req, res) => {
     try {
         const { userId } = req.params;
         const result = await db.query('SELECT * FROM attendance WHERE user_id = $1 ORDER BY clock_in_time DESC', [userId]);
-        res.json(result.rows);
+        res.json(result.rows || []);
     } catch (err) {
         console.error('ERROR IN /api/attendance/:userId:', err);
         res.status(500).send('Server error');
     }
 });
 
+// --- LEAVES ---
 app.post('/api/leaves', async (req, res) => {
     try {
         const { userId, startDate, endDate, reason } = req.body;
-        if (!userId || !startDate || !endDate || !reason) return res.status(400).json({ error: 'All fields are required.' });
+        if (!userId || !startDate || !endDate || !reason) {
+            return res.status(400).json({ error: 'All fields are required.' });
+        }
         
         const newLeave = await db.query(
             'INSERT INTO leaves (user_id, start_date, end_date, reason) VALUES ($1, $2, $3, $4) RETURNING *',
             [userId, startDate, endDate, reason]
         );
-        res.status(201).json(newLeave.rows[0]);
+        const leaveData = extractFirstRecord(newLeave.rows);
+        res.status(201).json(leaveData);
     } catch (err) {
         console.error('ERROR IN POST /api/leaves:', err);
         res.status(500).send('Server error');
@@ -182,7 +360,7 @@ app.get('/api/leaves/:userId', async (req, res) => {
     try {
         const { userId } = req.params;
         const result = await db.query('SELECT * FROM leaves WHERE user_id = $1 ORDER BY start_date DESC', [userId]);
-        res.json(result.rows);
+        res.json(result.rows || []);
     } catch (err) {
         console.error('ERROR IN GET /api/leaves/:userId:', err);
         res.status(500).send('Server error');
@@ -202,7 +380,7 @@ app.post('/api/admin/login', (req, res) => {
 app.get('/api/admin/users', async (req, res) => {
     try {
         const result = await db.query('SELECT user_id, full_name, email, created_at FROM users ORDER BY user_id ASC');
-        res.json(result.rows);
+        res.json(result.rows || []);
     } catch (err) {
         console.error('ERROR IN /api/admin/users:', err);
         res.status(500).send('Server error');
@@ -225,7 +403,8 @@ app.post('/api/admin/users', async (req, res) => {
             [fullName, email, password] 
         );
         
-        res.status(201).json(newUser.rows[0]);
+        const newUserData = extractFirstRecord(newUser.rows);
+        res.status(201).json(newUserData);
     } catch (err) {
         if (err.code === '23505') { 
             return res.status(409).json({ error: 'An employee with this email already exists in the database.' });
@@ -246,8 +425,12 @@ app.put('/api/admin/users/:userId', async (req, res) => {
             [fullName, email, userId]
         );
 
-        if (updatedUser.rows.length === 0) return res.status(404).json({ error: 'User not found.' });
-        res.json(updatedUser.rows[0]);
+        if (!updatedUser || !updatedUser.rows || updatedUser.rows.length === 0) {
+            return res.status(404).json({ error: 'User not found.' });
+        }
+        
+        const updatedUserData = extractFirstRecord(updatedUser.rows);
+        res.json(updatedUserData);
     } catch (err) {
         if (err.code === '23505') {
             return res.status(409).json({ error: 'An employee with this email already exists.' });
@@ -281,7 +464,7 @@ app.get('/api/admin/attendance', async (req, res) => {
             JOIN users u ON a.user_id = u.user_id 
             ORDER BY a.clock_in_time DESC
         `);
-        res.json(result.rows);
+        res.json(result.rows || []);
     } catch (err) {
         console.error('ERROR IN /api/admin/attendance:', err);
         res.status(500).send('Server error');
@@ -289,14 +472,7 @@ app.get('/api/admin/attendance', async (req, res) => {
 });
 
 app.post('/api/admin/manual-attendance', async (req, res) => {
-    const { 
-        employeeName, 
-        employeeEmail, 
-        date, 
-        time, 
-        type, 
-        reason 
-    } = req.body;
+    const { employeeName, employeeEmail, date, time, type, reason } = req.body;
 
     if (!employeeName || !employeeEmail || !date || !time || !type || !reason) {
         return res.status(400).json({ error: 'All fields are required.' });
@@ -306,18 +482,12 @@ app.post('/api/admin/manual-attendance', async (req, res) => {
 
     try {
         const userResult = await db.query('SELECT user_id, full_name FROM users WHERE email = $1', [employeeEmail]);
-        
-        if (userResult.rows.length === 0) {
+        if (!userResult || !userResult.rows || userResult.rows.length === 0) {
             return res.status(404).json({ error: 'Employee with that email not found.' });
         }
         
-        const user = userResult.rows[0];
+        const user = extractFirstRecord(userResult.rows);
         const userId = user.user_id;
-        const dbEmployeeName = user.full_name;
-
-        if (dbEmployeeName.toLowerCase() !== employeeName.trim().toLowerCase()) {
-            return res.status(400).json({ error: `The name '${employeeName}' does not match the email provided. The correct name is '${dbEmployeeName}'.` });
-        }
 
         const lastAttendanceResult = await db.query(
           'SELECT * FROM attendance WHERE user_id = $1 AND clock_out_time IS NULL ORDER BY clock_in_time DESC LIMIT 1',
@@ -325,37 +495,28 @@ app.post('/api/admin/manual-attendance', async (req, res) => {
         );
 
         let newAttendanceRecord;
-        
         if (type === 'Check-in') {
-            if (lastAttendanceResult.rows.length > 0) {
+            if (lastAttendanceResult && lastAttendanceResult.rows && lastAttendanceResult.rows.length > 0) {
                 return res.status(409).json({ error: `${employeeName} is already clocked in.` });
             }
-            const insertQuery = `
-                INSERT INTO attendance (user_id, clock_in_time, status, reason) 
-                VALUES ($1, $2, $3, $4)
-                RETURNING *; 
-            `;
-            const result = await db.query(insertQuery, [
-                userId,
-                clockEventTime,
-                'Checked In',
-                `Manual Entry: ${reason}`
-            ]);
-            newAttendanceRecord = result.rows[0];
+            const result = await db.query(
+                `INSERT INTO attendance (user_id, clock_in_time, status, reason) VALUES ($1, $2, $3, $4) RETURNING *;`,
+                [userId, clockEventTime, 'Checked In', `Manual Entry: ${reason}`]
+            );
+            newAttendanceRecord = extractFirstRecord(result.rows);
         } else { 
-            if (lastAttendanceResult.rows.length === 0) {
+            if (!lastAttendanceResult || !lastAttendanceResult.rows || lastAttendanceResult.rows.length === 0) {
                 return res.status(404).json({ error: `No active clock-in found for ${employeeName} to clock-out.` });
             }
-            
-            const attendanceRecord = lastAttendanceResult.rows[0];
+            const attendanceRecord = extractFirstRecord(lastAttendanceResult.rows);
+
             const result = await db.query(
               'UPDATE attendance SET clock_out_time = $1, status = $2, reason = $3 WHERE attendance_id = $4 RETURNING *',
               [clockEventTime, 'Checked Out', `Manual Entry: ${reason}`, attendanceRecord.attendance_id]
             );
-            newAttendanceRecord = result.rows[0];
+            newAttendanceRecord = extractFirstRecord(result.rows);
         }
 
-        console.log('Successfully added manual attendance for:', employeeName);
         res.status(201).json({ 
             message: 'Manual attendance recorded successfully!',
             data: newAttendanceRecord 
@@ -370,7 +531,7 @@ app.post('/api/admin/manual-attendance', async (req, res) => {
 app.get('/api/admin/leaves', async (req, res) => {
     try {
         const result = await db.query('SELECT l.leave_id, u.full_name, l.start_date, l.end_date, l.reason, l.status FROM leaves l JOIN users u ON l.user_id = u.user_id ORDER BY l.start_date DESC');
-        res.json(result.rows);
+        res.json(result.rows || []);
     } catch (err) {
         console.error('ERROR IN GET /api/admin/leaves:', err);
         res.status(500).send('Server error');
@@ -381,42 +542,34 @@ app.put('/api/admin/leaves/:leaveId', async (req, res) => {
     try {
         const { leaveId } = req.params;
         const { status } = req.body;
-        if (!status || !['Approved', 'Rejected'].includes(status)) return res.status(400).json({ error: 'Invalid status provided.' });
+        if (!status || !['Approved', 'Rejected'].includes(status)) {
+            return res.status(400).json({ error: 'Invalid status provided.' });
+        }
         
         const updatedLeave = await db.query(
             'UPDATE leaves SET status = $1 WHERE leave_id = $2 RETURNING *',
             [status, leaveId]
         );
-        if (updatedLeave.rows.length === 0) return res.status(404).json({ error: 'Leave request not found.' });
-        res.json(updatedLeave.rows[0]);
+        if (!updatedLeave || !updatedLeave.rows || updatedLeave.rows.length === 0) {
+            return res.status(404).json({ error: 'Leave request not found.' });
+        }
+        
+        const updatedData = extractFirstRecord(updatedLeave.rows);
+        res.json(updatedData);
     } catch (err) {
         console.error('ERROR IN PUT /api/admin/leaves/:leaveId:', err);
         res.status(500).send('Server error');
     }
 });
 
-// --- ★★★ FRONTEND PAGE ROUTES ★★★ ---
-
-app.get('/dashboard', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'employees.html'));
-});
-
-app.get('/attendance', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'attendance.html'));
-});
-
-app.get('/leaves', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'leaves.html'));
-});
-
-app.get('/', (req, res) => {
-    res.redirect('/dashboard');
-});
-
+// --- FRONTEND ROUTES ---
+app.get('/dashboard', (req, res) => { res.sendFile(path.join(__dirname, 'public', 'employees.html')); });
+app.get('/attendance', (req, res) => { res.sendFile(path.join(__dirname, 'public', 'attendance.html')); });
+app.get('/leaves', (req, res) => { res.sendFile(path.join(__dirname, 'public', 'leaves.html')); });
+app.get('/', (req, res) => { res.redirect('/dashboard'); });
 
 // --- START SERVER ---
 app.listen(port, '0.0.0.0', () => {
   console.log(`✅ Server is successfully running!`);
   console.log(`🌐 Accessible on local network at: http://0.0.0.0:${port}`);
-  console.log(`📱 App should connect to this API on Port ${port}`);
 });

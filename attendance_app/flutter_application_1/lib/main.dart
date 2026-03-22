@@ -5,9 +5,13 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shimmer/shimmer.dart'; // <-- ADDED SHIMMER PACKAGE
+import 'package:shimmer/shimmer.dart'; 
 
-// --- Server Configuration ---
+// ==========================================
+// --- SERVER CONFIGURATION ---
+// IMPORTANT: Update this URL whenever you restart Ngrok.
+// Do NOT add a trailing slash (/) at the end.
+// ==========================================
 String serverBaseUrl = "https://tanisha-prothallium-connie.ngrok-free.dev";
 
 void main() {
@@ -22,7 +26,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'GeoPoint Attendance',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0D47A1)), // Deep Blue
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0D47A1)), 
         useMaterial3: true,
         fontFamily: 'Inter',
       ),
@@ -32,7 +36,28 @@ class MyApp extends StatelessWidget {
   }
 }
 
+// ==========================================
+// --- REUSABLE SHIMMER SKELETON WIDGET ---
+// ==========================================
+Widget _buildSkeleton({required double width, required double height, required BoxShape shape}) {
+  return Shimmer.fromColors(
+    baseColor: Colors.grey.shade200, 
+    highlightColor: Colors.grey.shade50, 
+    child: Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: shape,
+        borderRadius: shape == BoxShape.rectangle ? BorderRadius.circular(12) : null,
+      ),
+    ),
+  );
+}
+
+// ==========================================
 // --- 1. LOGIN SCREEN ---
+// ==========================================
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override
@@ -43,29 +68,33 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
-  
-  // --- ADDED FOR PASSWORD VISIBILITY ---
   bool _isPasswordHidden = true; 
-  // -------------------------------------
 
   Future<void> _login() async {
+    FocusManager.instance.primaryFocus?.unfocus(); 
+
+    if (_emailController.text.trim().isEmpty || _passwordController.text.trim().isEmpty) {
+      _showErrorDialog('Please enter both email and password.');
+      return;
+    }
+
     setState(() { _isLoading = true; });
+    
     try {
       final response = await http.post(
         Uri.parse('$serverBaseUrl/api/login'),
-        headers: {
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
+        headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({
-          'email': _emailController.text,
-          'password': _passwordController.text,
+          'email': _emailController.text.trim(),
+          'password': _passwordController.text.trim(),
         }),
-      ).timeout(const Duration(seconds: 10));
+      ).timeout(const Duration(seconds: 15)); 
       
       if (!mounted) return;
       
+      final responseData = jsonDecode(response.body);
+
       if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (context) => DashboardScreen(
@@ -75,12 +104,14 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       } else {
-        final responseData = jsonDecode(response.body);
         _showErrorDialog('Login Failed: ${responseData['error']}');
       }
+    } on TimeoutException catch (_) {
+      if (!mounted) return;
+      _showErrorDialog('Connection Timeout: The server took too long to respond. Please check your Ngrok URL and internet connection.');
     } catch (e) {
       if (!mounted) return;
-      _showErrorDialog('Error: Could not connect to the server. Issue: $e');
+      _showErrorDialog('Connection Error: Could not connect to the server. Please verify the server is running.');
     } finally {
       if (mounted) { setState(() { _isLoading = false; }); }
     }
@@ -90,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('An Error Occurred'),
+        title: const Text('Login Issue', style: TextStyle(fontWeight: FontWeight.bold)),
         content: Text(message),
         actions: <Widget>[
           TextButton(
@@ -98,6 +129,18 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => Navigator.of(ctx).pop(),
           )
         ],
+      ),
+    );
+  }
+
+  void _showForgotPasswordSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true, 
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: const ForgotPasswordSheet(),
       ),
     );
   }
@@ -149,7 +192,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 20),
                         TextField(
                           controller: _passwordController,
-                          // --- CHANGED FOR PASSWORD VISIBILITY ---
                           obscureText: _isPasswordHidden, 
                           decoration: InputDecoration(
                             labelText: 'Password',
@@ -167,24 +209,38 @@ class _LoginScreenState extends State<LoginScreen> {
                               },
                             ),
                           ),
-                          // ---------------------------------------
                         ),
-                        const SizedBox(height: 30),
+                        
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _showForgotPasswordSheet,
+                            child: Text(
+                              'Forgot Password?',
+                              style: TextStyle(color: Colors.blue.shade700, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 10),
+                        
                         _isLoading
-                            // --- CHANGED FOR SHIMMER LOADING ---
-                            ? Shimmer.fromColors(
-                                baseColor: Colors.grey.shade300,
-                                highlightColor: Colors.grey.shade100,
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 56, // Match button height
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
+                            ? SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  onPressed: null, 
+                                  style: ElevatedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(vertical: 16.0),
+                                    backgroundColor: Colors.blue.shade700.withOpacity(0.5),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                  child: const SizedBox(
+                                    height: 24,
+                                    width: 24,
+                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
                                   ),
                                 ),
                               )
-                            // -----------------------------------
                             : SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton(
@@ -211,7 +267,288 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
+// ==========================================
+// --- FORGOT PASSWORD BOTTOM SHEET ---
+// ==========================================
+class ForgotPasswordSheet extends StatefulWidget {
+  const ForgotPasswordSheet({super.key});
+
+  @override
+  State<ForgotPasswordSheet> createState() => _ForgotPasswordSheetState();
+}
+
+class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
+  final _emailController = TextEditingController();
+  final _otpController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController(); 
+  
+  bool _isLoading = false;
+  bool _isOtpSent = false;
+  bool _isNewPasswordHidden = true;
+  bool _isConfirmPasswordHidden = true;
+
+  String _uiMessage = ''; 
+  bool _isUiError = false;
+
+  void _setUiMessage(String msg, {bool isError = true}) {
+    setState(() {
+      _uiMessage = msg;
+      _isUiError = isError;
+    });
+  }
+
+  Future<void> _sendOtp() async {
+    FocusManager.instance.primaryFocus?.unfocus(); 
+
+    if (_emailController.text.trim().isEmpty) {
+      _setUiMessage('Please enter your email first.');
+      return;
+    }
+
+    setState(() { _isLoading = true; _uiMessage = ''; }); 
+    
+    try {
+      final response = await http.post(
+        Uri.parse('$serverBaseUrl/api/forgot-password'),
+        headers: {'Content-Type': 'application/json; charset=UTF-8'},
+        body: jsonEncode({'email': _emailController.text.trim()}),
+      ).timeout(const Duration(seconds: 15)); 
+      
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode == 200) {
+        setState(() { 
+          _isOtpSent = true; 
+          _uiMessage = ''; 
+        });
+      } else {
+        _setUiMessage(responseData['error'] ?? 'Failed to send OTP.');
+      }
+    } on TimeoutException catch (_) {
+      _setUiMessage('Request timed out. Please check your internet or Ngrok connection.');
+    } catch (e) {
+      _setUiMessage('Could not connect to the server.');
+    } finally {
+      if (mounted) { setState(() { _isLoading = false; }); }
+    }
+  }
+
+  Future<void> _resetPassword() async {
+    FocusManager.instance.primaryFocus?.unfocus(); 
+
+    String otp = _otpController.text.trim();
+    String newPass = _newPasswordController.text.trim();
+    String confirmPass = _confirmPasswordController.text.trim();
+
+    if (otp.isEmpty || newPass.isEmpty || confirmPass.isEmpty) {
+      _setUiMessage('Please fill all the fields.');
+      return;
+    }
+    if (newPass.length < 6) {
+      _setUiMessage('Password must be at least 6 characters.');
+      return;
+    }
+    if (newPass != confirmPass) {
+      _setUiMessage('Passwords do not match! Please check.');
+      return;
+    }
+
+    setState(() { _isLoading = true; _uiMessage = ''; }); 
+    
+    try {
+      final response = await http.post(
+        Uri.parse('$serverBaseUrl/api/reset-password'),
+        headers: {'Content-Type': 'application/json; charset=UTF-8'},
+        body: jsonEncode({
+          'email': _emailController.text.trim(),
+          'otp': otp,
+          'newPassword': newPass,
+        }),
+      ).timeout(const Duration(seconds: 15)); 
+      
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(responseData['message'] ?? 'Password Reset Successful! 🎉'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        if (mounted) Navigator.of(context).pop();
+        
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(responseData['error'] ?? 'Failed to reset password.'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        _setUiMessage(responseData['error'] ?? 'Failed to reset password.'); 
+      }
+    } on TimeoutException catch (_) {
+      _setUiMessage('Request timed out. Please check your internet connection.');
+    } catch (e) {
+      _setUiMessage('Could not connect to the server.');
+    } finally {
+      if (mounted) { setState(() { _isLoading = false; }); }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(24.0),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _isOtpSent ? 'Reset Password 🔐' : 'Forgot Password? 📧',
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _isOtpSent 
+                ? 'Create a new password below.'
+                : 'Enter your registered email address to receive an OTP.',
+            style: const TextStyle(color: Colors.grey),
+          ),
+          const SizedBox(height: 16),
+          
+          if (_uiMessage.isNotEmpty || _isOtpSent)
+            Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _isUiError ? Colors.red.shade50 : Colors.green.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: _isUiError ? Colors.red.shade200 : Colors.green.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _isUiError ? Icons.error_outline : Icons.check_circle, 
+                    color: _isUiError ? Colors.red.shade700 : Colors.green.shade700
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _uiMessage.isNotEmpty ? _uiMessage : 'OTP successfully sent! Please check your email.',
+                      style: TextStyle(
+                        color: _isUiError ? Colors.red.shade800 : Colors.green.shade800, 
+                        fontWeight: FontWeight.bold
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          
+          if (!_isOtpSent) ...[
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(
+                labelText: 'Email Address',
+                prefixIcon: const Icon(Icons.email_outlined),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 24),
+            _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _sendOtp,
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text('Send OTP', style: TextStyle(fontSize: 16)),
+                    ),
+                  ),
+          ] else ...[
+            TextField(
+              controller: _otpController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              decoration: InputDecoration(
+                labelText: '4-Digit OTP',
+                prefixIcon: const Icon(Icons.password),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _newPasswordController,
+              obscureText: _isNewPasswordHidden,
+              decoration: InputDecoration(
+                labelText: 'New Password',
+                prefixIcon: const Icon(Icons.lock_outline),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                suffixIcon: IconButton(
+                  icon: Icon(_isNewPasswordHidden ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
+                  onPressed: () {
+                    setState(() { _isNewPasswordHidden = !_isNewPasswordHidden; });
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _confirmPasswordController,
+              obscureText: _isConfirmPasswordHidden,
+              decoration: InputDecoration(
+                labelText: 'Confirm Password',
+                prefixIcon: const Icon(Icons.lock_reset),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                suffixIcon: IconButton(
+                  icon: Icon(_isConfirmPasswordHidden ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
+                  onPressed: () {
+                    setState(() { _isConfirmPasswordHidden = !_isConfirmPasswordHidden; });
+                  },
+                ),
+              ),
+            ),
+            
+            const SizedBox(height: 24),
+            _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _resetPassword,
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        backgroundColor: Colors.green,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text('Verify & Reset Password', style: TextStyle(fontSize: 16)),
+                    ),
+                  ),
+          ],
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+}
+
+// ==========================================
 // --- 2. DASHBOARD SCREEN ---
+// ==========================================
 class DashboardScreen extends StatefulWidget {
   final String fullName;
   final int userId;
@@ -225,6 +562,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String _currentDate = '';
   String _attendanceStatus = 'Loading...';
   bool _isLoading = false;
+  String _loadingStatusText = '';
 
   @override
   void initState() {
@@ -248,7 +586,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     try {
       final response = await http.get(
         Uri.parse('$serverBaseUrl/api/status/${widget.userId}'),
-      );
+      ).timeout(const Duration(seconds: 15));
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         setState(() {
@@ -271,27 +610,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _clockIn() async {
-    setState(() { _isLoading = true; });
+    setState(() { 
+      _isLoading = true; 
+      _loadingStatusText = 'Fetching precise location...';
+    });
+    
     try {
       var status = await Permission.location.status;
       if (status.isDenied) {
         status = await Permission.location.request();
       }
       if (status.isGranted) {
+        setState(() { _loadingStatusText = 'Tracking & verifying...'; });
+
         Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+        
+        setState(() { _loadingStatusText = 'Connecting to GeoPoint server...'; });
+
         final response = await http.post(
           Uri.parse('$serverBaseUrl/api/clock-in'),
-          headers: {
-            'Content-Type': 'application/json; charset=UTF-8',
-          },
+          headers: {'Content-Type': 'application/json; charset=UTF-8'},
           body: jsonEncode({
             'userId': widget.userId,
             'latitude': position.latitude,
             'longitude': position.longitude,
           }),
-        );
+        ).timeout(const Duration(seconds: 15));
+
         final responseData = jsonDecode(response.body);
         if (!mounted) return;
+        
         if (response.statusCode == 201) {
           setState(() { _attendanceStatus = 'Checked In'; });
           _showResultDialog('Success', responseData['message']);
@@ -299,38 +647,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _showResultDialog('Clock-In Failed', responseData['error']);
         }
       } else {
-        _showResultDialog('Permission Denied', 'Location permission is required.');
+        _showResultDialog('Permission Denied', 'Location permission is required to clock in.');
       }
+    } on TimeoutException catch (_) {
+      if (!mounted) return;
+      _showResultDialog('Timeout Error', 'The server took too long to respond.');
     } catch (e) {
       if (!mounted) return;
-      _showResultDialog('Error', e.toString());
+      _showResultDialog('Connection Error', 'Could not connect to the server.');
     } finally {
       if (mounted) { setState(() { _isLoading = false; }); }
     }
   }
 
   Future<void> _clockOut() async {
-    setState(() { _isLoading = true; });
+    setState(() { 
+      _isLoading = true; 
+      _loadingStatusText = 'Capturing final location...';
+    });
+
     try {
       var status = await Permission.location.status;
       if (status.isDenied) {
         status = await Permission.location.request();
       }
       if (status.isGranted) {
+        setState(() { _loadingStatusText = 'Processing clock-out request...'; });
+        
         Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+        
         final response = await http.post(
           Uri.parse('$serverBaseUrl/api/clock-out'),
-          headers: {
-            'Content-Type': 'application/json; charset=UTF-8',
-          },
+          headers: {'Content-Type': 'application/json; charset=UTF-8'},
           body: jsonEncode({
             'userId': widget.userId,
             'latitude': position.latitude,
             'longitude': position.longitude,
           }),
-        );
+        ).timeout(const Duration(seconds: 15));
+
         final responseData = jsonDecode(response.body);
         if (!mounted) return;
+
         if (response.statusCode == 200) {
           setState(() { _attendanceStatus = 'Checked Out'; });
           _showResultDialog('Success', responseData['message']);
@@ -338,11 +696,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _showResultDialog('Clock-Out Failed', responseData['error']);
         }
       } else {
-        _showResultDialog('Permission Denied', 'Location permission is required.');
+        _showResultDialog('Permission Denied', 'Location permission is required to clock out.');
       }
+    } on TimeoutException catch (_) {
+      if (!mounted) return;
+      _showResultDialog('Timeout Error', 'The server took too long to respond.');
     } catch (e) {
       if (!mounted) return;
-      _showResultDialog('Error', e.toString());
+      _showResultDialog('Connection Error', 'Could not connect to the server.');
     } finally {
       if (mounted) { setState(() { _isLoading = false; }); }
     }
@@ -352,7 +713,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(title),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         content: Text(message),
         actions: <Widget>[
           TextButton(
@@ -364,11 +725,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  void _logout(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: const Text('Are you sure you want to log out?'),
+        actions: [
+          TextButton(
+            child: const Text('Cancel'),
+            onPressed: () => Navigator.of(ctx).pop(),
+          ),
+          TextButton(
+            child: const Text('Logout', style: TextStyle(color: Colors.red)),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (context) => const LoginScreen()),
+                (Route<dynamic> route) => false,
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isCheckedIn = _attendanceStatus == 'Checked In';
     return Scaffold(
-      backgroundColor: Colors.grey,
+      backgroundColor: Colors.white, 
       appBar: AppBar(
         title: Text('Welcome, ${widget.fullName}'),
         backgroundColor: Colors.white,
@@ -391,6 +778,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 builder: (context) => LeaveHistoryScreen(userId: widget.userId),
               ));
             },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.redAccent),
+            tooltip: 'Logout',
+            onPressed: () => _logout(context),
           ),
         ],
       ),
@@ -415,6 +807,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 40),
               Card(
                 elevation: 4,
+                color: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 16.0),
@@ -436,21 +829,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               const SizedBox(height: 60),
+              
               _isLoading
-                  // --- CHANGED FOR SHIMMER LOADING ---
-                  ? Shimmer.fromColors(
-                      baseColor: Colors.grey.shade300,
-                      highlightColor: Colors.grey.shade100,
-                      child: Container(
-                        width: 180,
-                        height: 180,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
+                  ? Column(
+                      children: [
+                        SizedBox(
+                          width: 80,
+                          height: 80,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 6,
+                            valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 24),
+                        Text(
+                          _loadingStatusText,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                      ],
                     )
-                  // -----------------------------------
                   : GestureDetector(
                       onTap: _handleAttendance,
                       child: Container(
@@ -487,15 +889,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ),
               const SizedBox(height: 20),
-              TextButton.icon(
-                  onPressed: () {
-                        Navigator.of(context).push(MaterialPageRoute(
-                          builder: (context) => ApplyLeaveScreen(userId: widget.userId),
-                      ));
-                  },
-                  icon: const Icon(Icons.send),
-                  label: const Text('Request Leave'),
-              )
+              if (!_isLoading) 
+                TextButton.icon(
+                    onPressed: () {
+                          Navigator.of(context).push(MaterialPageRoute(
+                            builder: (context) => ApplyLeaveScreen(userId: widget.userId),
+                        ));
+                    },
+                    icon: const Icon(Icons.send),
+                    label: const Text('Request Leave'),
+                )
             ],
           ),
         ),
@@ -504,7 +907,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
+// ==========================================
 // --- 3. ATTENDANCE HISTORY SCREEN ---
+// ==========================================
 class AttendanceHistoryScreen extends StatefulWidget {
   final int userId;
   const AttendanceHistoryScreen({super.key, required this.userId});
@@ -524,7 +929,8 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   Future<List<dynamic>> _fetchAttendanceHistory() async {
     final response = await http.get(
       Uri.parse('$serverBaseUrl/api/attendance/${widget.userId}'),
-    );
+    ).timeout(const Duration(seconds: 15));
+
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     } else {
@@ -547,17 +953,41 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey,
+      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
         title: const Text('Attendance History'),
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent, 
         elevation: 1,
+        shadowColor: Colors.black.withOpacity(0.1),
       ),
       body: FutureBuilder<List<dynamic>>(
         future: _attendanceRecords,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return ListView.builder(
+              padding: const EdgeInsets.all(16.0),
+              itemCount: 5,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.only(bottom: 16.0),
+                child: Row(
+                  children: [
+                    _buildSkeleton(width: 50, height: 50, shape: BoxShape.circle),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSkeleton(width: double.infinity, height: 20, shape: BoxShape.rectangle),
+                          const SizedBox(height: 8),
+                          _buildSkeleton(width: 150, height: 16, shape: BoxShape.rectangle),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
           } else if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
@@ -570,9 +1000,13 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
               itemBuilder: (context, index) {
                 final record = records[index];
                 return Card(
-                  elevation: 2,
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0, 
+                  color: Colors.white,
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: Colors.grey.shade200), 
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
@@ -617,7 +1051,9 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   }
 }
 
+// ==========================================
 // --- 4. APPLY FOR LEAVE SCREEN ---
+// ==========================================
 class ApplyLeaveScreen extends StatefulWidget {
   final int userId;
   const ApplyLeaveScreen({super.key, required this.userId});
@@ -651,12 +1087,15 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   }
 
   Future<void> _submitLeaveRequest() async {
+    // Hide keyboard
+    FocusManager.instance.primaryFocus?.unfocus();
+
     if (_startDate == null || _endDate == null || _reasonController.text.isEmpty) {
-      _showResultDialog('Error', 'Please fill all fields.');
+      _showResultDialog('Incomplete', 'Please select dates and provide a reason.');
       return;
     }
     if (_endDate!.isBefore(_startDate!)) {
-      _showResultDialog('Error', 'End date cannot be before start date.');
+      _showResultDialog('Invalid Dates', 'End date cannot be before start date.');
       return;
     }
 
@@ -665,26 +1104,29 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     try {
         final response = await http.post(
             Uri.parse('$serverBaseUrl/api/leaves'),
-            headers: {
-              'Content-Type': 'application/json; charset=UTF-8',
-            },
+            headers: {'Content-Type': 'application/json; charset=UTF-8'},
             body: jsonEncode({
                 'userId': widget.userId,
-                'startDate': _startDate!.toIso8601String().substring(0, 10), // Format as YYYY-MM-DD
+                'startDate': _startDate!.toIso8601String().substring(0, 10), 
                 'endDate': _endDate!.toIso8601String().substring(0, 10),
                 'reason': _reasonController.text,
             }),
-        );
+        ).timeout(const Duration(seconds: 15));
+
         if (!mounted) return;
+        
         if (response.statusCode == 201) {
             _showResultDialog('Success', 'Leave request submitted successfully.', popOnClose: true);
         } else {
             final responseData = jsonDecode(response.body);
-            _showResultDialog('Failed', responseData['error']);
+            _showResultDialog('Submission Failed', responseData['error']);
         }
+    } on TimeoutException catch (_) {
+        if (!mounted) return;
+        _showResultDialog('Timeout Error', 'The server took too long to respond.');
     } catch (e) {
         if (!mounted) return;
-        _showResultDialog('Error', 'Could not connect to the server.');
+        _showResultDialog('Connection Error', 'Could not connect to the server.');
     } finally {
         if (mounted) { setState(() { _isLoading = false; }); }
     }
@@ -694,7 +1136,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(title),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         content: Text(message),
         actions: <Widget>[
           TextButton(
@@ -714,18 +1156,22 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Apply for Leave')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      backgroundColor: Colors.white,
+      appBar: AppBar(title: const Text('Apply for Leave'), backgroundColor: Colors.white, elevation: 1,),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
         child: Column(
           children: [
             Row(
               children: [
                 Expanded(
-                  child: Text(_startDate == null ? 'Select Start Date' : DateFormat('dd-MM-yyyy').format(_startDate!)),
+                  child: Text(
+                    _startDate == null ? 'Select Start Date' : 'Start: ${DateFormat('dd-MMM-yyyy').format(_startDate!)}',
+                    style: const TextStyle(fontSize: 16),
+                  ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.calendar_month),
+                  icon: const Icon(Icons.calendar_month, color: Colors.blue),
                   onPressed: () => _selectDate(context, true),
                 ),
               ],
@@ -734,26 +1180,43 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(_endDate == null ? 'Select End Date' : DateFormat('dd-MM-yyyy').format(_endDate!)),
+                  child: Text(
+                    _endDate == null ? 'Select End Date' : 'End: ${DateFormat('dd-MMM-yyyy').format(_endDate!)}',
+                    style: const TextStyle(fontSize: 16),
+                  ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.calendar_month),
+                  icon: const Icon(Icons.calendar_month, color: Colors.blue),
                   onPressed: () => _selectDate(context, false),
                 ),
               ],
             ),
             const Divider(),
+            const SizedBox(height: 16),
             TextField(
               controller: _reasonController,
-              decoration: const InputDecoration(labelText: 'Reason for Leave'),
-              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: 'Reason for Leave',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              maxLines: 4,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 32),
             _isLoading
                 ? const CircularProgressIndicator()
-                : ElevatedButton(
-                    onPressed: _submitLeaveRequest,
-                    child: const Text('Submit Request'),
+                : SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: _submitLeaveRequest,
+                      child: const Text('Submit Leave Request', style: TextStyle(fontSize: 16)),
+                    ),
                   ),
           ],
         ),
@@ -762,7 +1225,9 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   }
 }
 
+// ==========================================
 // --- 5. LEAVE HISTORY SCREEN ---
+// ==========================================
 class LeaveHistoryScreen extends StatefulWidget {
   final int userId;
   const LeaveHistoryScreen({super.key, required this.userId});
@@ -783,7 +1248,8 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
   Future<List<dynamic>> _fetchLeaveHistory() async {
     final response = await http.get(
       Uri.parse('$serverBaseUrl/api/leaves/${widget.userId}'),
-    );
+    ).timeout(const Duration(seconds: 15));
+
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     } else {
@@ -809,12 +1275,41 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Leave History')),
+      backgroundColor: Colors.grey.shade50,
+      appBar: AppBar(
+        title: const Text('Leave History'), 
+        backgroundColor: Colors.white, 
+        surfaceTintColor: Colors.transparent,
+        elevation: 1,
+        shadowColor: Colors.black.withOpacity(0.1),
+      ),
       body: FutureBuilder<List<dynamic>>(
         future: _leaveRecords,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            // 👇 SHIMMER EFFECT FOR LEAVE HISTORY ADDED HERE 👇
+            return ListView.builder(
+              padding: const EdgeInsets.all(8.0),
+              itemCount: 5,
+              itemBuilder: (context, index) => Card(
+                elevation: 0,
+                color: Colors.white,
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: Colors.grey.shade200),
+                ),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(16),
+                  title: _buildSkeleton(width: double.infinity, height: 20, shape: BoxShape.rectangle),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 8.0),
+                    child: _buildSkeleton(width: 200, height: 16, shape: BoxShape.rectangle),
+                  ),
+                  trailing: _buildSkeleton(width: 80, height: 32, shape: BoxShape.rectangle),
+                ),
+              ),
+            );
           } else if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
@@ -822,17 +1317,38 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
           } else {
             final records = snapshot.data!;
             return ListView.builder(
+              padding: const EdgeInsets.all(8.0),
               itemCount: records.length,
               itemBuilder: (context, index) {
                 final record = records[index];
                 return Card(
-                  margin: const EdgeInsets.all(8.0),
+                  elevation: 0, 
+                  color: Colors.white,
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: Colors.grey.shade200), 
+                  ),
                   child: ListTile(
-                    title: Text('Dates: ${_formatLeaveDate(record['start_date'])} to ${_formatLeaveDate(record['end_date'])}'),
-                    subtitle: Text('Reason: ${record['reason']}'),
-                    trailing: Text(
-                        record['status'],
-                        style: TextStyle(color: _getStatusColor(record['status']), fontWeight: FontWeight.bold),
+                    contentPadding: const EdgeInsets.all(16),
+                    title: Text(
+                      '${_formatLeaveDate(record['start_date'])} to ${_formatLeaveDate(record['end_date'])}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 8.0),
+                      child: Text('Reason: ${record['reason']}'),
+                    ),
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: _getStatusColor(record['status']).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                          record['status'],
+                          style: TextStyle(color: _getStatusColor(record['status']), fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 );
