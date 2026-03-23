@@ -9,8 +9,6 @@ import 'package:shimmer/shimmer.dart';
 
 // ==========================================
 // --- SERVER CONFIGURATION ---
-// IMPORTANT: Update this URL whenever you restart Ngrok.
-// Do NOT add a trailing slash (/) at the end.
 // ==========================================
 String serverBaseUrl = "https://tanisha-prothallium-connie.ngrok-free.dev";
 
@@ -26,7 +24,11 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'GeoPoint Attendance',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0D47A1)), 
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2563EB), // Modern vivid blue
+          brightness: Brightness.light,
+        ), 
+        scaffoldBackgroundColor: const Color(0xFFF8FAFC), // Modern slate/grey background
         useMaterial3: true,
         fontFamily: 'Inter',
       ),
@@ -108,10 +110,10 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } on TimeoutException catch (_) {
       if (!mounted) return;
-      _showErrorDialog('Connection Timeout: The server took too long to respond. Please check your Ngrok URL and internet connection.');
+      _showErrorDialog('Connection Timeout: The server took too long to respond.');
     } catch (e) {
       if (!mounted) return;
-      _showErrorDialog('Connection Error: Could not connect to the server. Please verify the server is running.');
+      _showErrorDialog('Connection Error: Could not connect to the server.');
     } finally {
       if (mounted) { setState(() { _isLoading = false; }); }
     }
@@ -121,6 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Login Issue', style: TextStyle(fontWeight: FontWeight.bold)),
         content: Text(message),
         actions: <Widget>[
@@ -149,11 +152,11 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Colors.blue.shade800, Colors.blue.shade600],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)], // Deep to bright modern blue
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
           ),
         ),
         child: Center(
@@ -163,40 +166,54 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Icon(Icons.location_on, size: 80, color: Colors.white),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 const Text(
                   'GeoPoint',
                   style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 36,
+                    fontWeight: FontWeight.w800,
                     color: Colors.white,
+                    letterSpacing: -1,
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 48),
                 Card(
-                  elevation: 8,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  elevation: 20,
+                  shadowColor: Colors.black.withOpacity(0.2),
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   child: Padding(
-                    padding: const EdgeInsets.all(24.0),
+                    padding: const EdgeInsets.all(32.0),
                     child: Column(
                       children: [
-                        TextField(
+                        // Modern Filled TextFields
+                        TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           decoration: InputDecoration(
                             labelText: 'Email',
                             prefixIcon: const Icon(Icons.email_outlined),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            filled: true,
+                            fillColor: Colors.grey.shade50,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide.none,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 20),
-                        TextField(
+                        const SizedBox(height: 16),
+                        TextFormField(
                           controller: _passwordController,
                           obscureText: _isPasswordHidden, 
                           decoration: InputDecoration(
                             labelText: 'Password',
                             prefixIcon: const Icon(Icons.lock_outline),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            filled: true,
+                            fillColor: Colors.grey.shade50,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide.none,
+                            ),
                             suffixIcon: IconButton(
                               icon: Icon(
                                 _isPasswordHidden ? Icons.visibility_off : Icons.visibility,
@@ -217,12 +234,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             onPressed: _showForgotPasswordSheet,
                             child: Text(
                               'Forgot Password?',
-                              style: TextStyle(color: Colors.blue.shade700, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ),
 
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 16),
                         
                         _isLoading
                             ? SizedBox(
@@ -232,7 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   style: ElevatedButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(vertical: 16.0),
                                     backgroundColor: Colors.blue.shade700.withOpacity(0.5),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                   ),
                                   child: const SizedBox(
                                     height: 24,
@@ -241,17 +258,27 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                               )
-                            : SizedBox(
+                            : Container(
                                 width: double.infinity,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  gradient: const LinearGradient(
+                                    colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6))
+                                  ]
+                                ),
                                 child: ElevatedButton(
                                   onPressed: _login,
                                   style: ElevatedButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(vertical: 16.0),
-                                    backgroundColor: Colors.blue.shade700,
+                                    backgroundColor: Colors.transparent,
+                                    shadowColor: Colors.transparent,
                                     foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                   ),
-                                  child: const Text('Login', style: TextStyle(fontSize: 18)),
+                                  child: const Text('Login', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                                 ),
                               ),
                       ],
@@ -326,7 +353,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
         _setUiMessage(responseData['error'] ?? 'Failed to send OTP.');
       }
     } on TimeoutException catch (_) {
-      _setUiMessage('Request timed out. Please check your internet or Ngrok connection.');
+      _setUiMessage('Request timed out. Please check your connection.');
     } catch (e) {
       _setUiMessage('Could not connect to the server.');
     } finally {
@@ -373,8 +400,9 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(responseData['message'] ?? 'Password Reset Successful! 🎉'),
-            backgroundColor: Colors.green,
+            backgroundColor: Colors.green.shade600,
             behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         );
         if (mounted) Navigator.of(context).pop();
@@ -383,14 +411,15 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(responseData['error'] ?? 'Failed to reset password.'),
-            backgroundColor: Colors.red,
+            backgroundColor: Colors.red.shade600,
             behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         );
         _setUiMessage(responseData['error'] ?? 'Failed to reset password.'); 
       }
     } on TimeoutException catch (_) {
-      _setUiMessage('Request timed out. Please check your internet connection.');
+      _setUiMessage('Request timed out. Please check your connection.');
     } catch (e) {
       _setUiMessage('Could not connect to the server.');
     } finally {
@@ -429,7 +458,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: _isUiError ? Colors.red.shade50 : Colors.green.shade50,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: _isUiError ? Colors.red.shade200 : Colors.green.shade200),
               ),
               child: Row(
@@ -459,7 +488,9 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
               decoration: InputDecoration(
                 labelText: 'Email Address',
                 prefixIcon: const Icon(Icons.email_outlined),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                filled: true,
+                fillColor: Colors.grey.shade50,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),
             const SizedBox(height: 24),
@@ -473,9 +504,9 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
-                      child: const Text('Send OTP', style: TextStyle(fontSize: 16)),
+                      child: const Text('Send OTP', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     ),
                   ),
           ] else ...[
@@ -486,7 +517,9 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
               decoration: InputDecoration(
                 labelText: '4-Digit OTP',
                 prefixIcon: const Icon(Icons.password),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                filled: true,
+                fillColor: Colors.grey.shade50,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),
             const SizedBox(height: 16),
@@ -496,7 +529,9 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
               decoration: InputDecoration(
                 labelText: 'New Password',
                 prefixIcon: const Icon(Icons.lock_outline),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                filled: true,
+                fillColor: Colors.grey.shade50,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                 suffixIcon: IconButton(
                   icon: Icon(_isNewPasswordHidden ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
                   onPressed: () {
@@ -512,7 +547,9 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
               decoration: InputDecoration(
                 labelText: 'Confirm Password',
                 prefixIcon: const Icon(Icons.lock_reset),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                filled: true,
+                fillColor: Colors.grey.shade50,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                 suffixIcon: IconButton(
                   icon: Icon(_isConfirmPasswordHidden ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
                   onPressed: () {
@@ -533,9 +570,9 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         backgroundColor: Colors.green,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
-                      child: const Text('Verify & Reset Password', style: TextStyle(fontSize: 16)),
+                      child: const Text('Verify & Reset Password', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     ),
                   ),
           ],
@@ -713,6 +750,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         content: Text(message),
         actions: <Widget>[
@@ -729,6 +767,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
         content: const Text('Are you sure you want to log out?'),
         actions: [
@@ -754,16 +793,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final bool isCheckedIn = _attendanceStatus == 'Checked In';
+    
+    // NOTE: Change to `DateTime.sunday` for production. 
+    final bool isSunday = DateTime.now().weekday == DateTime.sunday; 
+
     return Scaffold(
-      backgroundColor: Colors.white, 
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor, 
       appBar: AppBar(
-        title: Text('Welcome, ${widget.fullName}'),
+        title: Text('Welcome, ${widget.fullName}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
         backgroundColor: Colors.white,
-        elevation: 1,
+        elevation: 0.5,
+        surfaceTintColor: Colors.transparent,
         actions: [
           IconButton(
             icon: const Icon(Icons.history),
-            tooltip: 'View Attendance History',
+            tooltip: 'Attendance History',
             onPressed: () {
               Navigator.of(context).push(MaterialPageRoute(
                 builder: (context) => AttendanceHistoryScreen(userId: widget.userId),
@@ -772,7 +816,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.calendar_today),
-            tooltip: 'View Leave Requests',
+            tooltip: 'Leave Requests',
             onPressed: () {
               Navigator.of(context).push(MaterialPageRoute(
                 builder: (context) => LeaveHistoryScreen(userId: widget.userId),
@@ -787,117 +831,216 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                _currentTime,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 56,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-              Text(
-                _currentDate,
-                style: const TextStyle(fontSize: 18, color: Colors.grey),
-              ),
-              const SizedBox(height: 40),
-              Card(
-                elevation: 4,
-                color: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 16.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('Status:', style: TextStyle(fontSize: 20, color: Colors.grey)),
-                      const SizedBox(width: 10),
-                      Text(
-                        _attendanceStatus,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: isCheckedIn ? Colors.green : Colors.orange,
-                        ),
-                      ),
-                    ],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _currentTime,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 48, 
+                    color: Theme.of(context).colorScheme.primary,
+                    letterSpacing: -0.5,
                   ),
                 ),
               ),
-              const SizedBox(height: 60),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Colors.grey.shade200),
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 2))
+                  ]
+                ),
+                child: Text(
+                  _currentDate,
+                  style: const TextStyle(fontSize: 15, color: Colors.grey, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(height: 48),
               
-              _isLoading
-                  ? Column(
+              if (!isSunday)
+                Card(
+                  elevation: 0,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    side: BorderSide(color: Colors.grey.shade200, width: 1)
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
                       children: [
-                        SizedBox(
-                          width: 80,
-                          height: 80,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 6,
-                            valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          _loadingStatusText,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      ],
-                    )
-                  : GestureDetector(
-                      onTap: _handleAttendance,
-                      child: Container(
-                        width: 180,
-                        height: 180,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: isCheckedIn
-                                ? [Colors.red.shade500, Colors.red.shade700]
-                                : [Colors.green.shade500, Colors.green.shade700],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              spreadRadius: 2,
-                              blurRadius: 10,
-                              offset: const Offset(0, 5),
+                        const Text('Your Current Status', style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 14, height: 14,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle, 
+                                color: isCheckedIn ? Colors.green : Colors.orange,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: (isCheckedIn ? Colors.green : Colors.orange).withOpacity(0.4),
+                                    blurRadius: 8,
+                                    spreadRadius: 2
+                                  )
+                                ]
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              _attendanceStatus,
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: isCheckedIn ? Colors.green.shade700 : Colors.orange.shade700,
+                              ),
                             ),
                           ],
                         ),
-                        child: Center(
-                          child: Text(
-                            isCheckedIn ? 'Clock Out' : 'Clock In',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
+                      ],
+                    ),
+                  ),
+                ),
+              
+              const SizedBox(height: 16),
+              
+              if (isSunday)
+                Card(
+                  elevation: 0,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    side: BorderSide(color: Colors.orange.shade100, width: 1)
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(32.0),
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(36),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [Colors.orange.shade100, Colors.orange.shade50],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(color: Colors.orange.withOpacity(0.15), blurRadius: 20, offset: const Offset(0, 10))
+                            ]
+                          ),
+                          child: Icon(Icons.beach_access_rounded, size: 80, color: Colors.orange.shade600),
+                        ),
+                        const SizedBox(height: 32),
+                        Text(
+                          'Happy Sunday! 🌴',
+                          style: TextStyle(
+                            fontSize: 28, 
+                            fontWeight: FontWeight.w800, 
+                            color: Colors.orange.shade700,
+                            letterSpacing: -0.5
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Take a deep breath, relax, and enjoy your well-deserved day off. See you fresh on Monday! ☕',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 15, color: Colors.grey, height: 1.6, fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else 
+                _isLoading
+                    ? Column(
+                        children: [
+                          const SizedBox(height: 20,),
+                          SizedBox(
+                            width: 80,
+                            height: 80,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 6,
+                              valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          Text(
+                            _loadingStatusText,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      )
+                    : GestureDetector(
+                        onTap: _handleAttendance,
+                        child: Container(
+                          margin: const EdgeInsets.only(top: 20),
+                          width: 190,
+                          height: 190,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: isCheckedIn
+                                  ? [Colors.red.shade400, Colors.red.shade600]
+                                  : [const Color(0xFF34A853), const Color(0xFF188038)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: (isCheckedIn ? Colors.red.shade400 : const Color(0xFF34A853)).withOpacity(0.4),
+                                spreadRadius: 4,
+                                blurRadius: 24,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Text(
+                              isCheckedIn ? 'Clock Out' : 'Clock In',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-              const SizedBox(height: 20),
-              if (!_isLoading) 
-                TextButton.icon(
+              const SizedBox(height: 32),
+              if (!_isLoading && !isSunday) 
+                OutlinedButton.icon(
                     onPressed: () {
                           Navigator.of(context).push(MaterialPageRoute(
                             builder: (context) => ApplyLeaveScreen(userId: widget.userId),
                         ));
                     },
-                    icon: const Icon(Icons.send),
-                    label: const Text('Request Leave'),
+                    icon: const Icon(Icons.send_rounded, size: 18),
+                    label: const Text('Request Leave', style: TextStyle(fontWeight: FontWeight.w600)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      side: BorderSide(color: Theme.of(context).colorScheme.primary.withOpacity(0.3), width: 1.5),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      backgroundColor: Colors.white,
+                    ),
                 )
             ],
           ),
@@ -941,7 +1084,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   String _formatHistoryDate(String? isoString) {
     if (isoString == null) return 'N/A';
     final DateTime dateTime = DateTime.parse(isoString).toLocal();
-    return DateFormat('EEEE, dd MMMM yyyy').format(dateTime);
+    return DateFormat('EEEE, d MMMM yyyy').format(dateTime);
   }
 
   String _formatHistoryTime(String? isoString) {
@@ -953,13 +1096,12 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Attendance History'),
+        title: const Text('Attendance History', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent, 
-        elevation: 1,
-        shadowColor: Colors.black.withOpacity(0.1),
+        elevation: 0.5,
       ),
       body: FutureBuilder<List<dynamic>>(
         future: _attendanceRecords,
@@ -989,42 +1131,58 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
               ),
             );
           } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)));
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No attendance records found.'));
+            return const Center(child: Text('No attendance records found.', style: TextStyle(color: Colors.grey)));
           } else {
             final records = snapshot.data!;
             return ListView.builder(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(16.0),
               itemCount: records.length,
               itemBuilder: (context, index) {
                 final record = records[index];
                 return Card(
                   elevation: 0, 
                   color: Colors.white,
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  margin: const EdgeInsets.only(bottom: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     side: BorderSide(color: Colors.grey.shade200), 
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: const EdgeInsets.all(20.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           _formatHistoryDate(record['clock_in_time']),
                           style: const TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             fontSize: 16,
+                            color: Colors.black87
                           ),
                         ),
-                        const Divider(height: 20),
+                        const SizedBox(height: 16),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildTimeColumn('Clock In', _formatHistoryTime(record['clock_in_time']), Colors.green),
-                            _buildTimeColumn('Clock Out', _formatHistoryTime(record['clock_out_time']), Colors.red),
+                            Expanded(
+                              child: _buildTimeColumn(
+                                title: 'Clock In', 
+                                icon: Icons.login_rounded,
+                                time: _formatHistoryTime(record['clock_in_time']), 
+                                timeColor: Colors.green.shade700
+                              ),
+                            ),
+                            Container(width: 1, height: 40, color: Colors.grey.shade200),
+                            Expanded(
+                              child: _buildTimeColumn(
+                                title: 'Clock Out', 
+                                icon: Icons.logout_rounded,
+                                time: _formatHistoryTime(record['clock_out_time']), 
+                                timeColor: Colors.red.shade700
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -1039,13 +1197,20 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
     );
   }
 
-  Widget _buildTimeColumn(String title, String time, Color color) {
+  Widget _buildTimeColumn({required String title, required IconData icon, required String time, required Color timeColor}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(title, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-        const SizedBox(height: 4),
-        Text(time, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: color)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 14, color: Colors.grey.shade500),
+            const SizedBox(width: 4),
+            Text(title, style: const TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w500)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(time, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: timeColor, letterSpacing: -0.5)),
       ],
     );
   }
@@ -1074,6 +1239,18 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
       initialDate: DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime(2101),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: Theme.of(context).colorScheme.primary,
+              onPrimary: Colors.white,
+              onSurface: Colors.black,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
     if (picked != null) {
       setState(() {
@@ -1087,7 +1264,6 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   }
 
   Future<void> _submitLeaveRequest() async {
-    // Hide keyboard
     FocusManager.instance.primaryFocus?.unfocus();
 
     if (_startDate == null || _endDate == null || _reasonController.text.isEmpty) {
@@ -1136,6 +1312,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         content: Text(message),
         actions: <Widget>[
@@ -1156,66 +1333,124 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text('Apply for Leave'), backgroundColor: Colors.white, elevation: 1,),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(
+        title: const Text('Apply for Leave', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)), 
+        backgroundColor: Colors.white, 
+        elevation: 0.5,
+        surfaceTintColor: Colors.transparent,
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Text('Select Duration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87)),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    _startDate == null ? 'Select Start Date' : 'Start: ${DateFormat('dd-MMM-yyyy').format(_startDate!)}',
-                    style: const TextStyle(fontSize: 16),
+                  child: InkWell(
+                    onTap: () => _selectDate(context, true),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.grey.shade200)
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.calendar_today_rounded, size: 16, color: Theme.of(context).colorScheme.primary),
+                              const SizedBox(width: 8),
+                              const Text('Start Date', style: TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w500)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _startDate == null ? 'Select' : DateFormat('dd MMM, yyyy').format(_startDate!),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: _startDate == null ? Colors.grey : Colors.black),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.calendar_month, color: Colors.blue),
-                  onPressed: () => _selectDate(context, true),
-                ),
-              ],
-            ),
-            const Divider(),
-            Row(
-              children: [
+                const SizedBox(width: 16),
                 Expanded(
-                  child: Text(
-                    _endDate == null ? 'Select End Date' : 'End: ${DateFormat('dd-MMM-yyyy').format(_endDate!)}',
-                    style: const TextStyle(fontSize: 16),
+                  child: InkWell(
+                    onTap: () => _selectDate(context, false),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.grey.shade200)
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.calendar_today_rounded, size: 16, color: Theme.of(context).colorScheme.primary),
+                              const SizedBox(width: 8),
+                              const Text('End Date', style: TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w500)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _endDate == null ? 'Select' : DateFormat('dd MMM, yyyy').format(_endDate!),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: _endDate == null ? Colors.grey : Colors.black),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.calendar_month, color: Colors.blue),
-                  onPressed: () => _selectDate(context, false),
                 ),
               ],
             ),
-            const Divider(),
+            const SizedBox(height: 32),
+            const Text('Reason for Leave', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87)),
             const SizedBox(height: 16),
             TextField(
               controller: _reasonController,
               decoration: InputDecoration(
-                labelText: 'Reason for Leave',
-                alignLabelWithHint: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                hintText: 'Please describe the reason...',
+                hintStyle: const TextStyle(color: Colors.grey),
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade200)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade200)),
               ),
-              maxLines: 4,
+              maxLines: 5,
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 40),
             _isLoading
-                ? const CircularProgressIndicator()
-                : SizedBox(
+                ? const Center(child: CircularProgressIndicator())
+                : Container(
                     width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                      ),
+                      boxShadow: [
+                        BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6))
+                      ]
+                    ),
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
                       onPressed: _submitLeaveRequest,
-                      child: const Text('Submit Leave Request', style: TextStyle(fontSize: 16)),
+                      child: const Text('Submit Request', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ),
                   ),
           ],
@@ -1264,43 +1499,52 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
   Color _getStatusColor(String status) {
       switch (status) {
           case 'Approved':
-              return Colors.green;
+              return Colors.green.shade700;
           case 'Rejected':
-              return Colors.red;
+              return Colors.red.shade700;
           default:
-              return Colors.orange;
+              return Colors.orange.shade700;
+      }
+  }
+
+  Color _getStatusBgColor(String status) {
+      switch (status) {
+          case 'Approved':
+              return Colors.green.shade50;
+          case 'Rejected':
+              return Colors.red.shade50;
+          default:
+              return Colors.orange.shade50;
       }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Leave History'), 
+        title: const Text('Leave History', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)), 
         backgroundColor: Colors.white, 
         surfaceTintColor: Colors.transparent,
-        elevation: 1,
-        shadowColor: Colors.black.withOpacity(0.1),
+        elevation: 0.5,
       ),
       body: FutureBuilder<List<dynamic>>(
         future: _leaveRecords,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            // 👇 SHIMMER EFFECT FOR LEAVE HISTORY ADDED HERE 👇
             return ListView.builder(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(16.0),
               itemCount: 5,
               itemBuilder: (context, index) => Card(
                 elevation: 0,
                 color: Colors.white,
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                margin: const EdgeInsets.only(bottom: 16),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(20),
                   side: BorderSide(color: Colors.grey.shade200),
                 ),
                 child: ListTile(
-                  contentPadding: const EdgeInsets.all(16),
+                  contentPadding: const EdgeInsets.all(20),
                   title: _buildSkeleton(width: double.infinity, height: 20, shape: BoxShape.rectangle),
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 8.0),
@@ -1311,44 +1555,58 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
               ),
             );
           } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)));
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No leave records found.'));
+            return const Center(child: Text('No leave records found.', style: TextStyle(color: Colors.grey)));
           } else {
             final records = snapshot.data!;
             return ListView.builder(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(16.0),
               itemCount: records.length,
               itemBuilder: (context, index) {
                 final record = records[index];
                 return Card(
                   elevation: 0, 
                   color: Colors.white,
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  margin: const EdgeInsets.only(bottom: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     side: BorderSide(color: Colors.grey.shade200), 
                   ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(16),
-                    title: Text(
-                      '${_formatLeaveDate(record['start_date'])} to ${_formatLeaveDate(record['end_date'])}',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 8.0),
-                      child: Text('Reason: ${record['reason']}'),
-                    ),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: _getStatusColor(record['status']).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                          record['status'],
-                          style: TextStyle(color: _getStatusColor(record['status']), fontWeight: FontWeight.bold),
-                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${_formatLeaveDate(record['start_date'])} to ${_formatLeaveDate(record['end_date'])}',
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Colors.black87),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Reason: ${record['reason']}',
+                                style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: _getStatusBgColor(record['status']),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                              record['status'],
+                              style: TextStyle(color: _getStatusColor(record['status']), fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );
