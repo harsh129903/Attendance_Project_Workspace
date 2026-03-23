@@ -5,7 +5,10 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shimmer/shimmer.dart'; 
+import 'package:shimmer/shimmer.dart';
+// 👇 NEW PACKAGES ADDED FOR PHASE 2 👇
+import 'package:table_calendar/table_calendar.dart';
+import 'package:fl_chart/fl_chart.dart'; 
 
 // ==========================================
 // --- SERVER CONFIGURATION ---
@@ -25,10 +28,10 @@ class MyApp extends StatelessWidget {
       title: 'GeoPoint Attendance',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2563EB), // Modern vivid blue
+          seedColor: const Color(0xFF2563EB), 
           brightness: Brightness.light,
         ), 
-        scaffoldBackgroundColor: const Color(0xFFF8FAFC), // Modern slate/grey background
+        scaffoldBackgroundColor: const Color(0xFFF8FAFC), 
         useMaterial3: true,
         fontFamily: 'Inter',
       ),
@@ -154,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)], // Deep to bright modern blue
+            colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)], 
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -186,7 +189,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     padding: const EdgeInsets.all(32.0),
                     child: Column(
                       children: [
-                        // Modern Filled TextFields
                         TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
@@ -584,7 +586,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
 }
 
 // ==========================================
-// --- 2. DASHBOARD SCREEN ---
+// --- 2. DASHBOARD SCREEN (WITH CHART & CALENDAR) ---
 // ==========================================
 class DashboardScreen extends StatefulWidget {
   final String fullName;
@@ -601,12 +603,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isLoading = false;
   String _loadingStatusText = '';
 
+  // 👇 NEW: Analytics & Calendar Variables 👇
+  Set<DateTime> _presentDates = {};
+  double _attendancePercentage = 0.0;
+  int _presentDaysCount = 0;
+  final DateTime _focusedDay = DateTime.now();
+
   @override
   void initState() {
     super.initState();
     _updateTime();
     Timer.periodic(const Duration(seconds: 1), (Timer t) => _updateTime());
     _checkInitialStatus();
+    _fetchMonthlyAttendance(); // Fetch stats on load
   }
 
   void _updateTime() {
@@ -632,9 +641,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
         });
       }
     } catch (e) {
-      setState(() {
-        _attendanceStatus = 'Error';
-      });
+      setState(() { _attendanceStatus = 'Error'; });
+    }
+  }
+
+  // 👇 NEW: Fetch Monthly Data for Chart and Calendar 👇
+  Future<void> _fetchMonthlyAttendance() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$serverBaseUrl/api/attendance/${widget.userId}'),
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 200) {
+        final List<dynamic> records = jsonDecode(response.body);
+        Set<DateTime> dates = {};
+        final now = DateTime.now();
+
+        // Extract dates for the current month
+        for (var record in records) {
+          if (record['clock_in_time'] != null) {
+            DateTime dt = DateTime.parse(record['clock_in_time']).toLocal();
+            if (dt.month == now.month && dt.year == now.year) {
+              dates.add(DateTime(dt.year, dt.month, dt.day));
+            }
+          }
+        }
+
+        if (mounted) {
+          setState(() {
+            _presentDates = dates;
+            _presentDaysCount = dates.length;
+            // Calculate percentage based on days passed in the month
+            int daysPassed = now.day; 
+            _attendancePercentage = daysPassed == 0 ? 0.0 : (_presentDaysCount / daysPassed) * 100.0;
+            if (_attendancePercentage > 100) _attendancePercentage = 100.0;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint("Error fetching monthly stats: $e");
     }
   }
 
@@ -680,6 +725,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (response.statusCode == 201) {
           setState(() { _attendanceStatus = 'Checked In'; });
           _showResultDialog('Success', responseData['message']);
+          await _fetchMonthlyAttendance(); // Update Chart instantly
         } else {
           _showResultDialog('Clock-In Failed', responseData['error']);
         }
@@ -729,6 +775,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (response.statusCode == 200) {
           setState(() { _attendanceStatus = 'Checked Out'; });
           _showResultDialog('Success', responseData['message']);
+          await _fetchMonthlyAttendance(); // Update chart instantly
         } else {
           _showResultDialog('Clock-Out Failed', responseData['error']);
         }
@@ -794,8 +841,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final bool isCheckedIn = _attendanceStatus == 'Checked In';
     
-    // NOTE: Change to `DateTime.sunday` for production. 
-    final bool isSunday = DateTime.now().weekday == DateTime.sunday; 
+    // NOTE: Change to `DateTime.sunday` for production if you want true Sunday logic.
+    final bool isSunday = DateTime.now().weekday == DateTime.monday; 
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor, 
@@ -832,10 +879,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              // TIME & DATE
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -848,73 +896,151 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.grey.shade200),
+                  borderRadius: BorderRadius.circular(20),
                   boxShadow: [
-                    BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 2))
+                    BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))
                   ]
                 ),
                 child: Text(
                   _currentDate,
-                  style: const TextStyle(fontSize: 15, color: Colors.grey, fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 16, color: Colors.grey, fontWeight: FontWeight.w500),
                 ),
               ),
-              const SizedBox(height: 48),
+              const SizedBox(height: 24),
               
-              if (!isSunday)
-                Card(
-                  elevation: 0,
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    side: BorderSide(color: Colors.grey.shade200, width: 1)
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      children: [
-                        const Text('Your Current Status', style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+              // 👇 NEW ANALYTICS CARD (Pie Chart) 👇
+              Card(
+                elevation: 0,
+                color: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.grey.shade200, width: 1)),
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        height: 80, width: 80,
+                        child: Stack(
                           children: [
-                            Container(
-                              width: 14, height: 14,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle, 
-                                color: isCheckedIn ? Colors.green : Colors.orange,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: (isCheckedIn ? Colors.green : Colors.orange).withOpacity(0.4),
-                                    blurRadius: 8,
-                                    spreadRadius: 2
-                                  )
-                                ]
+                            PieChart(
+                              PieChartData(
+                                sectionsSpace: 0,
+                                centerSpaceRadius: 32,
+                                startDegreeOffset: 270,
+                                sections: [
+                                  PieChartSectionData(
+                                    color: Colors.green.shade500,
+                                    value: _attendancePercentage,
+                                    radius: 8,
+                                    showTitle: false,
+                                  ),
+                                  PieChartSectionData(
+                                    color: Colors.grey.shade100,
+                                    value: 100 - _attendancePercentage,
+                                    radius: 8,
+                                    showTitle: false,
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Text(
-                              _attendanceStatus,
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: isCheckedIn ? Colors.green.shade700 : Colors.orange.shade700,
+                            Center(
+                              child: Text(
+                                '${_attendancePercentage.toInt()}%', 
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)
                               ),
+                            )
+                          ]
+                        )
+                      ),
+                      const SizedBox(width: 24),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Monthly Attendance', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+                            const SizedBox(height: 6),
+                            Text('$_presentDaysCount out of ${DateTime.now().day} days present', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
+                          ]
+                        )
+                      )
+                    ]
+                  )
+                )
+              ),
+              const SizedBox(height: 16),
+
+              // 👇 NEW CALENDAR CARD (Green Dots) 👇
+              Card(
+                elevation: 0,
+                color: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.grey.shade200, width: 1)),
+                child: Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: TableCalendar(
+                    firstDay: DateTime.utc(DateTime.now().year, DateTime.now().month, 1),
+                    lastDay: DateTime.utc(DateTime.now().year, DateTime.now().month + 1, 0),
+                    focusedDay: _focusedDay,
+                    calendarFormat: CalendarFormat.week, // Sleek one-week view
+                    headerStyle: const HeaderStyle(
+                      formatButtonVisible: false, 
+                      titleCentered: true,
+                      titleTextStyle: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)
+                    ),
+                    calendarStyle: CalendarStyle(
+                      todayDecoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.1), 
+                        shape: BoxShape.circle
+                      ),
+                      todayTextStyle: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
+                    ),
+                    calendarBuilders: CalendarBuilders(
+                      markerBuilder: (context, day, events) {
+                        // Place green dot if user was present
+                        if (_presentDates.any((d) => isSameDay(d, day))) {
+                          return Positioned(
+                            bottom: 6,
+                            child: Container(
+                              width: 6, height: 6,
+                              decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.green),
                             ),
-                          ],
-                        ),
-                      ],
+                          );
+                        }
+                        return null;
+                      },
                     ),
                   ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+              
+              if (!isSunday)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 12, height: 12,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: isCheckedIn ? Colors.green : Colors.orange),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Status: $_attendanceStatus',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isCheckedIn ? Colors.green.shade700 : Colors.orange.shade700,
+                      ),
+                    ),
+                  ],
                 ),
               
               const SizedBox(height: 16),
               
+              // SUNDAY UI OR CLOCK BUTTON
               if (isSunday)
                 Card(
                   elevation: 0,
@@ -990,9 +1116,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     : GestureDetector(
                         onTap: _handleAttendance,
                         child: Container(
-                          margin: const EdgeInsets.only(top: 20),
-                          width: 190,
-                          height: 190,
+                          margin: const EdgeInsets.only(top: 10),
+                          width: 170, // Slightly smaller to fit chart well
+                          height: 170,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
@@ -1016,7 +1142,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               isCheckedIn ? 'Clock Out' : 'Clock In',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 30,
+                                fontSize: 26,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.5
                               ),
@@ -1024,7 +1150,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
                       ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
               if (!_isLoading && !isSunday) 
                 OutlinedButton.icon(
                     onPressed: () {
