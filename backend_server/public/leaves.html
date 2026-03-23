@@ -9,61 +9,65 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script>
         tailwind.config = { darkMode: 'class' }
-        function applyTheme() {
-            if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
-            else document.documentElement.classList.remove('dark');
-        }
-        applyTheme();
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
     </script>
+    <style> body { font-family: 'Inter', sans-serif; } </style>
 </head>
-<body class="bg-slate-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 transition-colors duration-200">
     <div class="flex h-screen">
-        <aside class="sidebar bg-slate-900 text-white w-64 space-y-6 py-7 px-2 absolute inset-y-0 left-0 md:relative md:translate-x-0">
-            <a href="/dashboard" class="text-white flex items-center space-x-2 px-4">
-                <i class="fas fa-map-marker-alt text-blue-400 text-2xl"></i>
+        
+        <aside class="sidebar bg-slate-900 text-white w-64 space-y-6 py-7 px-2 absolute inset-y-0 left-0 md:relative z-20">
+            <a href="/dashboard" class="text-white flex items-center space-x-3 px-4">
+                <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30">
+                    <i class="fas fa-map-marker-alt text-white text-sm"></i>
+                </div>
                 <span class="text-2xl font-extrabold tracking-tight">GeoPoint</span>
             </a>
-            <nav class="mt-8">
-                <a href="/dashboard" class="block py-3 px-4 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white font-medium mb-2 transition-colors">
+            <nav class="mt-8 px-2">
+                <a href="/dashboard" class="flex items-center py-3 px-4 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white font-medium mb-2 transition-colors">
                     <i class="fas fa-chart-pie w-6"></i> Analytics
                 </a>
-                <a href="/attendance" class="block py-3 px-4 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white font-medium mb-2 transition-colors">
+                <a href="/attendance" class="flex items-center py-3 px-4 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white font-medium mb-2 transition-colors">
                     <i class="fas fa-clock w-6"></i> Attendance
                 </a>
-                <a href="/leaves" class="block py-3 px-4 rounded-lg bg-blue-600 font-medium shadow-md shadow-blue-500/20">
+                <a href="/leaves" class="flex items-center py-3 px-4 rounded-xl bg-blue-600 text-white font-medium shadow-md shadow-blue-600/20 transition-all">
                     <i class="fas fa-calendar-alt w-6"></i> Leave Requests
                 </a>
             </nav>
         </aside>
 
         <div class="flex-1 flex flex-col overflow-hidden">
-            <header class="flex justify-between items-center p-6 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-white">Leave Management</h1>
+            <header class="flex justify-between items-center p-6 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700/50 z-10">
+                <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Leave Management</h1>
                 <div class="flex items-center space-x-4">
-                    <button onclick="toggleTheme()" class="p-2 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-yellow-400 hover:bg-gray-200 transition-colors">
-                        <i id="theme-icon" class="fas fa-moon"></i>
+                    <button id="theme-toggle" class="p-2.5 rounded-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 transition-colors">
+                        <i id="theme-icon" class="fas fa-moon text-slate-600 dark:text-yellow-400"></i>
                     </button>
-                    <button onclick="logoutAdmin()" class="bg-red-50 text-red-600 hover:bg-red-100 font-semibold py-2 px-4 rounded-lg transition-colors">Logout</button>
+                    <div class="h-8 w-px bg-slate-200 dark:bg-slate-700"></div>
+                    <button id="logout-button" class="flex items-center space-x-2 bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 font-semibold py-2 px-4 rounded-xl transition-colors">
+                        <i class="fas fa-sign-out-alt text-sm"></i><span>Logout</span>
+                    </button>
                 </div>
             </header>
 
             <main class="flex-1 overflow-x-hidden overflow-y-auto p-6 lg:p-8">
-                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-                    <div class="p-6 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
-                        <h2 class="text-lg font-bold">Pending & History</h2>
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/50">
+                        <h2 class="text-lg font-bold dark:text-white">Pending & History</h2>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="min-w-full">
-                            <thead class="bg-gray-50 dark:bg-gray-800/80">
+                            <thead class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-700/50">
                                 <tr>
-                                    <th class="py-4 px-6 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Employee</th>
-                                    <th class="py-4 px-6 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Dates</th>
-                                    <th class="py-4 px-6 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Reason</th>
-                                    <th class="py-4 px-6 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                                    <th class="py-4 px-6 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                                    <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Employee</th>
+                                    <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Dates</th>
+                                    <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Reason</th>
+                                    <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
+                                    <th class="py-4 px-6 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody id="leaves-table" class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-800"></tbody>
+                            <tbody id="leaves-table" class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                            </tbody>
                         </table>
                     </div>
                 </div>
@@ -73,50 +77,44 @@
 
     <script>
         const API_BASE_URL = '/api/admin';
-        if (!sessionStorage.getItem('adminToken')) { window.location.href = '/admin_login.html'; }
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!sessionStorage.getItem('adminToken')) { window.location.href = '/admin_login.html'; return; }
+            
+            document.getElementById('logout-button').onclick = () => { sessionStorage.removeItem('adminToken'); window.location.href = '/admin_login.html'; };
+            document.getElementById('theme-toggle').onclick = () => {
+                document.documentElement.classList.toggle('dark');
+                localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+                document.getElementById('theme-icon').className = document.documentElement.classList.contains('dark') ? 'fas fa-sun text-yellow-400' : 'fas fa-moon text-slate-600';
+            };
+            document.getElementById('theme-icon').className = document.documentElement.classList.contains('dark') ? 'fas fa-sun text-yellow-400' : 'fas fa-moon text-slate-600';
 
-        function toggleTheme() {
-            document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-            updateThemeIcon();
-        }
-
-        function updateThemeIcon() {
-            const icon = document.getElementById('theme-icon');
-            if (document.documentElement.classList.contains('dark')) icon.className = 'fas fa-sun text-yellow-400';
-            else icon.className = 'fas fa-moon text-gray-600';
-        }
-
-        function logoutAdmin() {
-            sessionStorage.removeItem('adminToken'); window.location.href = '/admin_login.html';
-        }
+            fetchLeaves();
+        });
 
         function formatDate(dateString) {
             if (!dateString) return 'N/A';
             return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         }
 
-        function normalize(data) {
-            if (!data) return [];
-            if (!Array.isArray(data)) return [data];
-            return data.flat(Infinity).filter(i => i && typeof i === 'object');
-        }
-
         function getStatusBadge(status) {
-            let bg = 'bg-gray-100 text-gray-800 border-gray-200';
-            if (status === 'Approved') bg = 'bg-green-50 text-green-700 border-green-200';
-            if (status === 'Rejected') bg = 'bg-red-50 text-red-700 border-red-200';
-            if (status === 'Pending') bg = 'bg-yellow-50 text-yellow-700 border-yellow-200';
+            let bg = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600';
+            if (status === 'Approved') bg = 'bg-green-50 text-green-700 border-green-200 dark:bg-green-500/10 dark:text-green-400 dark:border-green-500/20';
+            if (status === 'Rejected') bg = 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20';
+            if (status === 'Pending') bg = 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20';
             return `<span class="px-3 py-1 rounded-full text-xs font-bold border ${bg}">${status}</span>`;
         }
 
         async function fetchLeaves() {
             try {
                 const response = await fetch(`${API_BASE_URL}/leaves`);
-                const leaves = normalize(await response.json());
+                let leaves = await response.json();
                 
+                // Safe array fallback
+                if (!Array.isArray(leaves)) leaves = leaves.leaves || [];
+                leaves = leaves.flat(Infinity).filter(Boolean);
+
                 if (leaves.length === 0) {
-                    document.getElementById('leaves-table').innerHTML = `<tr><td colspan="5" class="py-4 px-6 text-center text-gray-500">No leave requests found.</td></tr>`;
+                    document.getElementById('leaves-table').innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">No leave requests found.</td></tr>`;
                     return;
                 }
 
@@ -124,20 +122,25 @@
                     const isPending = leave.status === 'Pending';
                     const actions = isPending ? `
                         <div class="flex justify-end space-x-2">
-                            <button onclick="updateLeaveStatus('${leave.leave_id}', 'Approved')" class="flex items-center justify-center w-8 h-8 rounded-lg bg-green-50 text-green-600 hover:bg-green-500 hover:text-white transition-colors" title="Approve">
+                            <button onclick="updateLeaveStatus('${leave.leave_id}', 'Approved')" class="flex items-center justify-center w-8 h-8 rounded-lg bg-green-50 text-green-600 hover:bg-green-500 hover:text-white dark:bg-green-500/10 dark:hover:bg-green-500 transition-colors" title="Approve">
                                 <i class="fas fa-check"></i>
                             </button>
-                            <button onclick="updateLeaveStatus('${leave.leave_id}', 'Rejected')" class="flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-500 hover:text-white transition-colors" title="Reject">
+                            <button onclick="updateLeaveStatus('${leave.leave_id}', 'Rejected')" class="flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-500 hover:text-white dark:bg-red-500/10 dark:hover:bg-red-500 transition-colors" title="Reject">
                                 <i class="fas fa-times"></i>
                             </button>
                         </div>` 
-                        : `<span class="text-gray-400 text-sm float-right font-medium">Processed</span>`;
+                        : `<span class="text-slate-400 dark:text-slate-500 text-sm float-right font-medium">Processed</span>`;
                         
                     return `
-                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                            <td class="py-4 px-6 font-semibold text-sm text-gray-900 dark:text-white">${leave.full_name || 'N/A'}</td>
-                            <td class="py-4 px-6 text-sm text-gray-600 whitespace-nowrap">${formatDate(leave.start_date)} - ${formatDate(leave.end_date)}</td>
-                            <td class="py-4 px-6 text-sm text-gray-600 max-w-xs truncate" title="${leave.reason}">${leave.reason || 'No reason'}</td>
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                            <td class="py-4 px-6 font-bold text-sm text-slate-900 dark:text-white">
+                                <div class="flex items-center">
+                                    <i class="fas fa-user-circle text-slate-400 dark:text-slate-500 text-xl mr-3"></i>
+                                    ${leave.full_name || 'Unknown'}
+                                </div>
+                            </td>
+                            <td class="py-4 px-6 text-sm font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">${formatDate(leave.start_date)} - ${formatDate(leave.end_date)}</td>
+                            <td class="py-4 px-6 text-sm font-medium text-slate-600 dark:text-slate-400 max-w-xs truncate" title="${leave.reason}">${leave.reason || 'No reason provided'}</td>
                             <td class="py-4 px-6">${getStatusBadge(leave.status)}</td>
                             <td class="py-4 px-6">${actions}</td>
                         </tr>`;
@@ -145,7 +148,7 @@
             } catch (error) { console.error(error); }
         }
 
-        async function updateLeaveStatus(leaveId, status) {
+        window.updateLeaveStatus = async function(leaveId, status) {
             if (!confirm(`Mark this leave as ${status}?`)) return;
             try {
                 const res = await fetch(`${API_BASE_URL}/leaves/${leaveId}`, {
@@ -156,9 +159,6 @@
                 if (res.ok) fetchLeaves(); else alert('Failed to update status');
             } catch (e) { alert('An error occurred.'); }
         }
-
-        updateThemeIcon();
-        fetchLeaves();
     </script>
 </body>
 </html>

@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shimmer/shimmer.dart';
-// 👇 NEW PACKAGES ADDED FOR PHASE 2 👇
 import 'package:table_calendar/table_calendar.dart';
 import 'package:fl_chart/fl_chart.dart'; 
 
@@ -603,7 +602,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isLoading = false;
   String _loadingStatusText = '';
 
-  // 👇 NEW: Analytics & Calendar Variables 👇
   Set<DateTime> _presentDates = {};
   double _attendancePercentage = 0.0;
   int _presentDaysCount = 0;
@@ -615,7 +613,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _updateTime();
     Timer.periodic(const Duration(seconds: 1), (Timer t) => _updateTime());
     _checkInitialStatus();
-    _fetchMonthlyAttendance(); // Fetch stats on load
+    _fetchMonthlyAttendance(); 
   }
 
   void _updateTime() {
@@ -645,7 +643,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  // 👇 NEW: Fetch Monthly Data for Chart and Calendar 👇
   Future<void> _fetchMonthlyAttendance() async {
     try {
       final response = await http.get(
@@ -657,7 +654,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Set<DateTime> dates = {};
         final now = DateTime.now();
 
-        // Extract dates for the current month
         for (var record in records) {
           if (record['clock_in_time'] != null) {
             DateTime dt = DateTime.parse(record['clock_in_time']).toLocal();
@@ -671,7 +667,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           setState(() {
             _presentDates = dates;
             _presentDaysCount = dates.length;
-            // Calculate percentage based on days passed in the month
             int daysPassed = now.day; 
             _attendancePercentage = daysPassed == 0 ? 0.0 : (_presentDaysCount / daysPassed) * 100.0;
             if (_attendancePercentage > 100) _attendancePercentage = 100.0;
@@ -684,7 +679,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _handleAttendance() async {
-    if (_attendanceStatus == 'Checked In') {
+    if (_attendanceStatus == 'Checked In' || _attendanceStatus == 'Late') {
       _clockOut();
     } else {
       _clockIn();
@@ -723,9 +718,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (!mounted) return;
         
         if (response.statusCode == 201) {
-          setState(() { _attendanceStatus = 'Checked In'; });
+          _checkInitialStatus(); // Refresh status (might be 'Late')
           _showResultDialog('Success', responseData['message']);
-          await _fetchMonthlyAttendance(); // Update Chart instantly
+          await _fetchMonthlyAttendance(); 
         } else {
           _showResultDialog('Clock-In Failed', responseData['error']);
         }
@@ -775,7 +770,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (response.statusCode == 200) {
           setState(() { _attendanceStatus = 'Checked Out'; });
           _showResultDialog('Success', responseData['message']);
-          await _fetchMonthlyAttendance(); // Update chart instantly
+          await _fetchMonthlyAttendance(); 
         } else {
           _showResultDialog('Clock-Out Failed', responseData['error']);
         }
@@ -839,10 +834,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCheckedIn = _attendanceStatus == 'Checked In';
+    final bool isCheckedIn = _attendanceStatus == 'Checked In' || _attendanceStatus == 'Late';
     
     // NOTE: Change to `DateTime.sunday` for production if you want true Sunday logic.
     final bool isSunday = DateTime.now().weekday == DateTime.monday; 
+
+    // 🚨 PHASE 3: STRICT 9-TO-6 TIME LOCK 🚨
+    final int currentHour = DateTime.now().hour;
+    
+    // IMPORTANT: To enable strict 9-to-6 locking, change 'true' to: (currentHour >= 9 && currentHour < 18)
+    final bool isWithinOperatingHours = true; 
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor, 
@@ -883,7 +884,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // TIME & DATE
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -913,7 +913,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 24),
               
-              // 👇 NEW ANALYTICS CARD (Pie Chart) 👇
               Card(
                 elevation: 0,
                 color: Colors.white,
@@ -973,7 +972,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 16),
 
-              // 👇 NEW CALENDAR CARD (Green Dots) 👇
               Card(
                 elevation: 0,
                 color: Colors.white,
@@ -984,7 +982,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     firstDay: DateTime.utc(DateTime.now().year, DateTime.now().month, 1),
                     lastDay: DateTime.utc(DateTime.now().year, DateTime.now().month + 1, 0),
                     focusedDay: _focusedDay,
-                    calendarFormat: CalendarFormat.week, // Sleek one-week view
+                    calendarFormat: CalendarFormat.week,
                     headerStyle: const HeaderStyle(
                       formatButtonVisible: false, 
                       titleCentered: true,
@@ -999,7 +997,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     calendarBuilders: CalendarBuilders(
                       markerBuilder: (context, day, events) {
-                        // Place green dot if user was present
                         if (_presentDates.any((d) => isSameDay(d, day))) {
                           return Positioned(
                             bottom: 6,
@@ -1040,7 +1037,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               
               const SizedBox(height: 16),
               
-              // SUNDAY UI OR CLOCK BUTTON
               if (isSunday)
                 Card(
                   elevation: 0,
@@ -1080,7 +1076,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                         const SizedBox(height: 16),
                         const Text(
-                          'Take a deep breath, relax, and enjoy your well-deserved day off. See you fresh on Monday! ☕',
+                          'Take a deep breath, relax, and enjoy your well-deserved day off.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 15, color: Colors.grey, height: 1.6, fontWeight: FontWeight.w500),
                         ),
@@ -1113,42 +1109,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ],
                       )
-                    : GestureDetector(
-                        onTap: _handleAttendance,
-                        child: Container(
-                          margin: const EdgeInsets.only(top: 10),
-                          width: 170, // Slightly smaller to fit chart well
-                          height: 170,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: isCheckedIn
-                                  ? [Colors.red.shade400, Colors.red.shade600]
-                                  : [const Color(0xFF34A853), const Color(0xFF188038)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: (isCheckedIn ? Colors.red.shade400 : const Color(0xFF34A853)).withOpacity(0.4),
-                                spreadRadius: 4,
-                                blurRadius: 24,
-                                offset: const Offset(0, 10),
+                    : Column(
+                        children: [
+                          GestureDetector(
+                            // 🚨 Disable tap if locked 🚨
+                            onTap: (!isWithinOperatingHours && !isCheckedIn) ? () {
+                                _showResultDialog('Access Denied', 'Clock-in is strictly allowed only between 09:00 AM and 06:00 PM.');
+                            } : _handleAttendance,
+                            child: Container(
+                              margin: const EdgeInsets.only(top: 10),
+                              width: 170, 
+                              height: 170,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  // 🚨 Grey color if locked 🚨
+                                  colors: (!isWithinOperatingHours && !isCheckedIn)
+                                      ? [Colors.grey.shade400, Colors.grey.shade600]
+                                      : isCheckedIn
+                                          ? [Colors.red.shade400, Colors.red.shade600]
+                                          : [const Color(0xFF34A853), const Color(0xFF188038)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: (!isWithinOperatingHours && !isCheckedIn)
+                                        ? Colors.grey.withOpacity(0.4)
+                                        : (isCheckedIn ? Colors.red.shade400 : const Color(0xFF34A853)).withOpacity(0.4),
+                                    spreadRadius: 4,
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          child: Center(
-                            child: Text(
-                              isCheckedIn ? 'Clock Out' : 'Clock In',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5
+                              child: Center(
+                                child: Text(
+                                  (!isWithinOperatingHours && !isCheckedIn) ? 'Locked' : (isCheckedIn ? 'Clock Out' : 'Clock In'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                          // 🚨 Warning Text if locked 🚨
+                          if (!isWithinOperatingHours && !isCheckedIn) ...[
+                            const SizedBox(height: 16),
+                            const Text('Operating Hours: 09:00 AM - 06:00 PM', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600, fontSize: 14)),
+                          ]
+                        ],
                       ),
               const SizedBox(height: 24),
               if (!_isLoading && !isSunday) 

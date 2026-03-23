@@ -1,46 +1,71 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login | GeoPoint</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-    </style>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+    </script>
+    <style> body { font-family: 'Inter', sans-serif; } </style>
 </head>
-<body class="bg-gray-100">
-    <div class="flex items-center justify-center min-h-screen bg-gradient-to-b from-blue-900 to-blue-600">
-        <div class="w-full max-w-md bg-white p-10 rounded-3xl shadow-2xl">
+<body class="bg-slate-50 dark:bg-slate-900 transition-colors duration-300">
+    <div class="absolute top-6 right-6">
+        <button id="theme-toggle" class="p-3 rounded-full bg-white dark:bg-slate-800 shadow-md hover:shadow-lg transition-all">
+            <i id="theme-icon" class="fas fa-moon text-slate-600 dark:text-yellow-400 text-xl"></i>
+        </button>
+    </div>
+
+    <div class="flex items-center justify-center min-h-screen px-4">
+        <div class="w-full max-w-md bg-white dark:bg-slate-800 p-10 rounded-3xl shadow-xl dark:shadow-slate-900/50 border border-slate-100 dark:border-slate-700/50 transition-colors">
+            
             <div class="text-center mb-10">
-                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-50 mb-4">
-                    <svg class="h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-blue-50 dark:bg-blue-500/10 mb-6 shadow-inner">
+                    <svg class="h-10 w-10 text-blue-600 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
                     </svg>
                 </div>
-                <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">GeoPoint Admin</h1>
-                <p class="text-gray-500 mt-2 font-medium">Sign in to manage your workspace</p>
+                <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">GeoPoint</h1>
+                <p class="text-slate-500 dark:text-slate-400 mt-2 font-medium">Admin Workspace Login</p>
             </div>
+
             <form id="login-form">
                 <div class="mb-5">
-                    <label for="username" class="block text-gray-700 text-sm font-semibold mb-2">Username</label>
-                    <input type="text" id="username" name="username" class="w-full py-3 px-4 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors" required>
+                    <label class="block text-slate-700 dark:text-slate-300 text-sm font-bold mb-2">Username</label>
+                    <input type="text" id="username" name="username" class="w-full py-3.5 px-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors" required>
                 </div>
                 <div class="mb-6">
-                    <label for="password" class="block text-gray-700 text-sm font-semibold mb-2">Password</label>
-                    <input type="password" id="password" name="password" class="w-full py-3 px-4 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors" required>
+                    <label class="block text-slate-700 dark:text-slate-300 text-sm font-bold mb-2">Password</label>
+                    <input type="password" id="password" name="password" class="w-full py-3.5 px-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors" required>
                 </div>
-                <div id="error-message" class="text-red-500 text-center mb-4 text-sm font-medium"></div>
-                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-blue-600/30 transition-all duration-200 transform hover:-translate-y-0.5">
-                    Sign In to Dashboard
+                <div id="error-message" class="text-red-500 dark:text-red-400 text-center mb-6 text-sm font-semibold"></div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-4 rounded-xl shadow-lg shadow-blue-600/30 transition-all duration-200 transform hover:-translate-y-0.5">
+                    Access Dashboard
                 </button>
             </form>
         </div>
     </div>
 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
     <script>
+        const themeBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+
+        themeBtn.onclick = () => {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+            themeIcon.className = document.documentElement.classList.contains('dark') ? 'fas fa-sun text-yellow-400 text-xl' : 'fas fa-moon text-slate-600 text-xl';
+        };
+
+        if (document.documentElement.classList.contains('dark')) {
+            themeIcon.className = 'fas fa-sun text-yellow-400 text-xl';
+        }
+
         const form = document.getElementById('login-form');
         const errorMessage = document.getElementById('error-message');
 
@@ -62,10 +87,10 @@
                     sessionStorage.setItem('adminToken', data.token);
                     window.location.href = '/dashboard'; 
                 } else {
-                    errorMessage.textContent = data.error || 'Login failed.';
+                    errorMessage.textContent = data.error || 'Invalid credentials.';
                 }
             } catch (error) {
-                errorMessage.textContent = 'An error occurred. Please try again.';
+                errorMessage.textContent = 'Connection error. Please try again.';
             }
         });
     </script>

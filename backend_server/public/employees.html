@@ -22,9 +22,8 @@
         .dark ::-webkit-scrollbar-thumb { background: #475569; }
     </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 transition-colors duration-200">
     <div class="flex h-screen">
-        
         <aside class="sidebar bg-slate-900 text-white w-64 space-y-6 py-7 px-2 absolute inset-y-0 left-0 md:relative z-20">
             <a href="/dashboard" class="text-white flex items-center space-x-3 px-4">
                 <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30">
@@ -60,7 +59,6 @@
             </header>
 
             <main class="flex-1 overflow-x-hidden overflow-y-auto p-6 lg:p-8">
-                
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                      <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 flex items-center">
                          <div class="bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 rounded-xl p-4 mr-5"><i class="fas fa-users text-2xl"></i></div>
@@ -89,9 +87,17 @@
                     </div>
                 </div>
 
-                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 mb-8">
-                    <div class="p-6 border-b border-slate-100 dark:border-slate-700/50 flex justify-between items-center">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 mb-8 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 dark:border-slate-700/50 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
                         <h2 class="text-lg font-bold text-slate-800 dark:text-white">Employee Directory</h2>
+                        
+                        <div class="relative flex-1 max-w-md mx-0 md:mx-4">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-search text-slate-400"></i>
+                            </div>
+                            <input type="text" id="employeeSearch" onkeyup="filterEmployees()" class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:bg-white dark:bg-slate-700/50 dark:border-slate-600 dark:text-white transition-all outline-none" placeholder="Search by name or email...">
+                        </div>
+
                         <div class="flex space-x-3">
                             <button id="open-manual-attendance-btn" class="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 py-2 px-4 rounded-xl text-sm font-semibold dark:bg-slate-700 dark:border-slate-600 dark:text-white transition-colors">Manual Entry</button>
                             <button id="add-employee-btn" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-xl text-sm font-semibold transition-colors"><i class="fas fa-plus mr-2"></i> Add Employee</button>
@@ -101,8 +107,8 @@
                         <table class="min-w-full">
                             <thead class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-700/50">
                                 <tr>
-                                    <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Employee</th>
-                                    <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Email</th>
+                                    <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Employee Info</th>
+                                    <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Contact</th>
                                     <th class="py-4 px-6 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
                                 </tr>
                             </thead>
@@ -128,7 +134,7 @@
                 <p id="employee-modal-error" class="text-red-500 text-sm font-medium"></p>
                 <div class="flex space-x-3 pt-4">
                     <button type="button" id="cancel-employee-btn" class="flex-1 bg-white border border-slate-300 py-3 rounded-xl font-semibold dark:bg-slate-700 dark:border-slate-600 dark:text-white">Cancel</button>
-                    <button type="submit" class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700">Save</button>
+                    <button type="submit" class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-bold">Save</button>
                 </div>
             </form>
         </div>
@@ -138,7 +144,7 @@
         <div class="relative top-20 mx-auto p-8 border-0 w-full max-w-md rounded-2xl bg-white dark:bg-slate-800">
             <div class="flex justify-between items-center mb-6">
                 <h3 class="text-xl font-bold dark:text-white">Manual Entry</h3>
-                <button type="button" id="close-manual-attendance-btn" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-xl"></i></button>
+                <button type="button" id="close-manual-attendance-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-white"><i class="fas fa-times text-xl"></i></button>
             </div>
             <form id="manual-attendance-form" class="space-y-4">
                 <input type="text" name="employeeName" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-700 dark:border-slate-600 dark:text-white outline-none" placeholder="Employee Name" required>
@@ -162,10 +168,19 @@
         let attendanceChartInstance = null;
         let leavesChartInstance = null;
 
+        // 🔍 LIVE SEARCH FUNCTION
+        function filterEmployees() {
+            const input = document.getElementById("employeeSearch").value.toLowerCase();
+            const rows = document.querySelectorAll("#users-table tr");
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(input) ? "" : "none";
+            });
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             if (!sessionStorage.getItem('adminToken')) { window.location.href = '/admin_login.html'; return; }
             
-            // Buttons
             document.getElementById('logout-button').onclick = () => { sessionStorage.removeItem('adminToken'); window.location.href = '/admin_login.html'; };
             document.getElementById('theme-toggle').onclick = () => {
                 document.documentElement.classList.toggle('dark');
@@ -193,7 +208,7 @@
             };
             document.getElementById('close-manual-attendance-btn').onclick = () => manModal.classList.remove('active');
 
-            // Form Submit Logic
+            // Submits
             empForm.onsubmit = async (e) => {
                 e.preventDefault();
                 const userId = document.getElementById('userId').value;
@@ -229,16 +244,17 @@
                 } catch(e) { alert('Error recording attendance.'); }
             };
 
-            // Load Data
             fetchUsers();
             loadChartsData();
         });
 
-        // 1. Fetch Users (Original working logic)
+        // Fetch Users 
         async function fetchUsers() {
             try {
                 const res = await fetch(`${API_BASE_URL}/users`);
-                const users = await res.json(); 
+                const data = await res.json(); 
+                let users = Array.isArray(data) ? data : (data.users || []);
+                users = users.flat(Infinity).filter(Boolean);
                 
                 document.getElementById('total-employees').textContent = users.length;
                 
@@ -250,15 +266,15 @@
                                     <i class="fas fa-user"></i>
                                 </div>
                                 <div class="ml-4">
-                                    <div class="text-sm font-bold dark:text-white">${user.full_name}</div>
+                                    <div class="text-sm font-bold dark:text-white">${user.full_name || 'N/A'}</div>
                                     <div class="text-xs text-slate-500">ID: #${user.user_id}</div>
                                 </div>
                             </div>
                         </td>
-                        <td class="py-4 px-6 text-sm text-slate-500 dark:text-slate-400">${user.email}</td>
+                        <td class="py-4 px-6 text-sm text-slate-500 dark:text-slate-400">${user.email || 'N/A'}</td>
                         <td class="py-4 px-6 text-right whitespace-nowrap">
-                            <button onclick="editUser('${user.user_id}', '${user.full_name}', '${user.email}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 p-2.5 rounded-lg mr-2 transition-colors"><i class="fas fa-pen"></i></button>
-                            <button onclick="delUser('${user.user_id}')" class="text-red-600 bg-red-50 hover:bg-red-100 p-2.5 rounded-lg transition-colors"><i class="fas fa-trash"></i></button>
+                            <button onclick="editUser('${user.user_id}', '${user.full_name}', '${user.email}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 p-2.5 rounded-lg mr-2 transition-colors"><i class="fas fa-pen"></i></button>
+                            <button onclick="delUser('${user.user_id}')" class="text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 p-2.5 rounded-lg transition-colors"><i class="fas fa-trash"></i></button>
                         </td>
                     </tr>
                 `).join('');
@@ -282,13 +298,19 @@
             }
         };
 
-        // 2. Fetch Chart Data (Original working logic + Date Match Fix + Y-axis Decimal Fix)
         async function loadChartsData() {
             try {
                 const attRes = await fetch(`${API_BASE_URL}/attendance`);
                 const leavesRes = await fetch(`${API_BASE_URL}/leaves`);
-                const attData = await attRes.json();
-                const leavesData = await leavesRes.json();
+                
+                let rawAtt = await attRes.json();
+                let rawLeaves = await leavesRes.json();
+
+                let attData = Array.isArray(rawAtt) ? rawAtt : (rawAtt.attendance || []);
+                let leavesData = Array.isArray(rawLeaves) ? rawLeaves : (rawLeaves.leaves || []);
+                
+                attData = attData.flat(Infinity).filter(Boolean);
+                leavesData = leavesData.flat(Infinity).filter(Boolean);
 
                 let pending = 0, approved = 0, rejected = 0;
                 leavesData.forEach(l => {
@@ -302,7 +324,7 @@
                 if (leavesChartInstance) leavesChartInstance.destroy();
                 leavesChartInstance = new Chart(ctx2, {
                     type: 'doughnut',
-                    data: { labels: ['Approved', 'Pending', 'Rejected'], datasets: [{ data: [approved, pending, rejected], backgroundColor: ['#10B981', '#F59E0B', '#EF4444'], borderWidth: 2 }] },
+                    data: { labels: ['Approved', 'Pending', 'Rejected'], datasets: [{ data: [approved, pending, rejected], backgroundColor: ['#10B981', '#F59E0B', '#EF4444'], borderWidth: 2, borderColor: '#fff' }] },
                     options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'bottom' } } }
                 });
 
@@ -311,11 +333,11 @@
                     const d = new Date(); d.setDate(d.getDate() - i);
                     labels.push(d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }));
                     
-                    // Fixed Local Date Matching so Chart isn't empty
+                    const tY = d.getFullYear(); const tM = d.getMonth(); const tD = d.getDate();
                     counts.push(attData.filter(r => {
                         if (!r.clock_in_time) return false;
-                        const recDate = new Date(r.clock_in_time);
-                        return recDate.getDate() === d.getDate() && recDate.getMonth() === d.getMonth() && recDate.getFullYear() === d.getFullYear();
+                        const rd = new Date(r.clock_in_time);
+                        return rd.getFullYear() === tY && rd.getMonth() === tM && rd.getDate() === tD;
                     }).length);
                 }
 
@@ -326,7 +348,6 @@
                     data: { labels: labels, datasets: [{ label: 'Check-ins', data: counts, backgroundColor: '#3B82F6', borderRadius: 6 }] },
                     options: { 
                         responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-                        // Fixed Y-Axis Decimals
                         scales: { y: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 } } }
                     }
                 });
