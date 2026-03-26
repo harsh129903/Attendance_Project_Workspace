@@ -99,14 +99,27 @@ class _LoginScreenState extends State<LoginScreen> {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (context) => DashboardScreen(
-              fullName: responseData['fullName'],
-              userId: responseData['userId'],
+        // 🚀 FIRST LOGIN CHECK 🚀
+        if (responseData['requirePasswordChange'] == true) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (context) => ChangePasswordScreen(
+                userId: responseData['userId'],
+                oldPassword: _passwordController.text.trim(), // Send old password implicitly
+              ),
             ),
-          ),
-        );
+          );
+        } else {
+          // Standard Login -> Go to Dashboard
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (context) => DashboardScreen(
+                fullName: responseData['fullName'],
+                userId: responseData['userId'],
+              ),
+            ),
+          );
+        }
       } else {
         _showErrorDialog('Login Failed: ${responseData['error']}');
       }
@@ -579,6 +592,239 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
           ],
           const SizedBox(height: 16),
         ],
+      ),
+    );
+  }
+}
+
+// ==========================================
+// --- NEW: FORCE PASSWORD CHANGE SCREEN ---
+// ==========================================
+class ChangePasswordScreen extends StatefulWidget {
+  final int userId;
+  final String oldPassword;
+
+  const ChangePasswordScreen({
+    super.key,
+    required this.userId,
+    required this.oldPassword,
+  });
+
+  @override
+  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
+}
+
+class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  bool _isLoading = false;
+  bool _isNewPasswordHidden = true;
+  bool _isConfirmPasswordHidden = true;
+
+  Future<void> _changePassword() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    String newPass = _newPasswordController.text.trim();
+    String confirmPass = _confirmPasswordController.text.trim();
+
+    if (newPass.isEmpty || confirmPass.isEmpty) {
+      _showErrorDialog('Please fill all the fields.');
+      return;
+    }
+    if (newPass.length < 6) {
+      _showErrorDialog('Password must be at least 6 characters.');
+      return;
+    }
+    if (newPass != confirmPass) {
+      _showErrorDialog('Passwords do not match! Please check.');
+      return;
+    }
+
+    setState(() { _isLoading = true; });
+
+    try {
+      final response = await http.post(
+        Uri.parse('$serverBaseUrl/api/change-password'),
+        headers: {'Content-Type': 'application/json; charset=UTF-8'},
+        body: jsonEncode({
+          'userId': widget.userId,
+          'oldPassword': widget.oldPassword,
+          'newPassword': newPass,
+        }),
+      ).timeout(const Duration(seconds: 15));
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(responseData['message'] ?? 'Password set successfully!'),
+            backgroundColor: Colors.green.shade600,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        // Force them to re-login with the new password
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
+          (Route<dynamic> route) => false,
+        );
+      } else {
+        _showErrorDialog(responseData['error'] ?? 'Failed to update password.');
+      }
+    } on TimeoutException catch (_) {
+      _showErrorDialog('Request timed out. Please check your connection.');
+    } catch (e) {
+      _showErrorDialog('Could not connect to the server.');
+    } finally {
+      if (mounted) { setState(() { _isLoading = false; }); }
+    }
+  }
+
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Error', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
+        content: Text(message),
+        actions: <Widget>[
+          TextButton(
+            child: const Text('Okay'),
+            onPressed: () => Navigator.of(ctx).pop(),
+          )
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)], 
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(32.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.security, size: 80, color: Colors.white),
+                const SizedBox(height: 16),
+                const Text(
+                  'Account Security',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: -1,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Please set a new password to continue.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, color: Colors.white70),
+                ),
+                const SizedBox(height: 32),
+                Card(
+                  elevation: 20,
+                  shadowColor: Colors.black.withOpacity(0.2),
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(32.0),
+                    child: Column(
+                      children: [
+                        TextFormField(
+                          controller: _newPasswordController,
+                          obscureText: _isNewPasswordHidden,
+                          decoration: InputDecoration(
+                            labelText: 'New Password',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            filled: true,
+                            fillColor: Colors.grey.shade50,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide.none,
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _isNewPasswordHidden ? Icons.visibility_off : Icons.visibility,
+                                color: Colors.grey,
+                              ),
+                              onPressed: () {
+                                setState(() { _isNewPasswordHidden = !_isNewPasswordHidden; });
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _confirmPasswordController,
+                          obscureText: _isConfirmPasswordHidden,
+                          decoration: InputDecoration(
+                            labelText: 'Confirm New Password',
+                            prefixIcon: const Icon(Icons.lock_reset),
+                            filled: true,
+                            fillColor: Colors.grey.shade50,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide.none,
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _isConfirmPasswordHidden ? Icons.visibility_off : Icons.visibility,
+                                color: Colors.grey,
+                              ),
+                              onPressed: () {
+                                setState(() { _isConfirmPasswordHidden = !_isConfirmPasswordHidden; });
+                              },
+                            ),
+                          ),
+                        ),
+                        
+                        const SizedBox(height: 32),
+                        
+                        _isLoading
+                            ? const CircularProgressIndicator()
+                            : Container(
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  gradient: const LinearGradient(
+                                    colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6))
+                                  ]
+                                ),
+                                child: ElevatedButton(
+                                  onPressed: _changePassword,
+                                  style: ElevatedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(vertical: 16.0),
+                                    backgroundColor: Colors.transparent,
+                                    shadowColor: Colors.transparent,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                  ),
+                                  child: const Text('Update Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                                ),
+                              ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
