@@ -1,98 +1,280 @@
 <!DOCTYPE html>
-<html lang="en" class="light">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login | GeoPoint</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = { darkMode: 'class' }
-        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
-    </script>
-    <style> body { font-family: 'Inter', sans-serif; } </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+    </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-900 transition-colors duration-300">
-    <div class="absolute top-6 right-6">
-        <button id="theme-toggle" class="p-3 rounded-full bg-white dark:bg-slate-800 shadow-md hover:shadow-lg transition-all">
-            <i id="theme-icon" class="fas fa-moon text-slate-600 dark:text-yellow-400 text-xl"></i>
-        </button>
-    </div>
+<body class="bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
 
-    <div class="flex items-center justify-center min-h-screen px-4">
-        <div class="w-full max-w-md bg-white dark:bg-slate-800 p-10 rounded-3xl shadow-xl dark:shadow-slate-900/50 border border-slate-100 dark:border-slate-700/50 transition-colors">
-            
-            <div class="text-center mb-10">
-                <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-blue-50 dark:bg-blue-500/10 mb-6 shadow-inner">
-                    <svg class="h-10 w-10 text-blue-600 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                    </svg>
+    <!-- 🚀 Smart Toast Notification Container (100% BULLETPROOF Z-INDEX) 🚀 -->
+    <div id="toast-container" class="fixed bottom-10 right-5 flex flex-col gap-3 min-w-[320px] max-w-sm pointer-events-none" style="z-index: 999999;"></div>
+
+    <!-- Login Card -->
+    <div id="login-section" class="glass-panel w-full max-w-md rounded-3xl shadow-2xl overflow-hidden relative z-10 transition-all duration-500">
+        <div class="p-8">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600 text-white mb-4 shadow-lg shadow-blue-600/30">
+                    <i class="fas fa-map-marker-alt text-3xl"></i>
                 </div>
-                <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">GeoPoint</h1>
-                <p class="text-slate-500 dark:text-slate-400 mt-2 font-medium">Admin Workspace Login</p>
+                <h1 class="text-2xl font-extrabold text-slate-800">GeoPoint Admin</h1>
+                <p class="text-slate-500 text-sm mt-1">Sign in to access the dashboard</p>
             </div>
 
-            <form id="login-form">
-                <div class="mb-5">
-                    <label class="block text-slate-700 dark:text-slate-300 text-sm font-bold mb-2">Username</label>
-                    <input type="text" id="username" name="username" class="w-full py-3.5 px-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors" required>
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wide">Username or Email</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fas fa-user text-slate-400"></i>
+                        </div>
+                        <input type="text" id="username" class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all" placeholder="admin" required>
+                    </div>
                 </div>
-                <div class="mb-6">
-                    <label class="block text-slate-700 dark:text-slate-300 text-sm font-bold mb-2">Password</label>
-                    <input type="password" id="password" name="password" class="w-full py-3.5 px-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors" required>
+
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide">Password</label>
+                        <button type="button" onclick="showForgotPassword()" class="text-xs font-bold text-blue-600 hover:text-blue-800">Forgot Password?</button>
+                    </div>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fas fa-lock text-slate-400"></i>
+                        </div>
+                        <input type="password" id="password" class="w-full pl-11 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all" placeholder="••••••••" required>
+                        <button type="button" onclick="togglePassword('password', 'eye-icon')" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600">
+                            <i id="eye-icon" class="fas fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
-                <div id="error-message" class="text-red-500 dark:text-red-400 text-center mb-6 text-sm font-semibold"></div>
-                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-4 rounded-xl shadow-lg shadow-blue-600/30 transition-all duration-200 transform hover:-translate-y-0.5">
-                    Access Dashboard
+
+                <button type="submit" id="login-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-blue-600/30 transition-all flex justify-center items-center mt-2">
+                    Sign In <i class="fas fa-arrow-right ml-2 text-sm"></i>
                 </button>
             </form>
         </div>
     </div>
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    
+    <!-- Forgot Password Modal -->
+    <div id="forgot-modal" class="fixed inset-0 bg-slate-900/80 items-center justify-center p-4 backdrop-blur-sm" style="display: none; z-index: 50;">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-8 relative">
+            <button onclick="closeForgotPassword()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            
+            <h3 class="text-xl font-extrabold text-slate-800 mb-2">Reset Password</h3>
+            <p class="text-slate-500 text-sm mb-6">Enter your admin email to receive an OTP.</p>
+
+            <!-- Step 1: Request OTP -->
+            <div id="step-1">
+                <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Email Address</label>
+                <input type="email" id="reset-email" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl mb-4 outline-none focus:ring-2 focus:ring-blue-500" placeholder="admin@example.com" required>
+                <button onclick="requestOTP()" id="btn-otp" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-xl transition-all">Send OTP</button>
+            </div>
+
+            <!-- Step 2: Verify & Reset -->
+            <div id="step-2" class="hidden space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Enter 4-Digit OTP</label>
+                    <input type="text" id="reset-otp" maxlength="4" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-center font-bold tracking-[0.5em]" placeholder="••••">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">New Password</label>
+                    <div class="relative">
+                        <input type="password" id="new-password" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500" placeholder="New Password">
+                        <button type="button" onclick="togglePassword('new-password', 'new-eye-icon')" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600">
+                            <i id="new-eye-icon" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Confirm Password</label>
+                    <div class="relative">
+                        <input type="password" id="confirm-password" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500" placeholder="Confirm Password">
+                        <button type="button" onclick="togglePassword('confirm-password', 'confirm-eye-icon')" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600">
+                            <i id="confirm-eye-icon" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button onclick="resetPassword()" id="btn-reset" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-green-600/30">Verify & Reset Password</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+
     <script>
-        const themeBtn = document.getElementById('theme-toggle');
-        const themeIcon = document.getElementById('theme-icon');
-
-        themeBtn.onclick = () => {
-            document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-            themeIcon.className = document.documentElement.classList.contains('dark') ? 'fas fa-sun text-yellow-400 text-xl' : 'fas fa-moon text-slate-600 text-xl';
-        };
-
-        if (document.documentElement.classList.contains('dark')) {
-            themeIcon.className = 'fas fa-sun text-yellow-400 text-xl';
+        function showToast(title, message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'border-green-500' : 'border-red-500';
+            const iconClass = type === 'success' ? 'fas fa-check-circle text-green-500' : 'fas fa-exclamation-circle text-red-500';
+            
+            toast.className = `pointer-events-auto flex items-start p-4 bg-white border-l-4 ${bgClass} shadow-2xl rounded-xl transition-all duration-500 transform translate-x-full opacity-0 relative w-full`;
+            toast.innerHTML = `
+                <div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg mt-0.5">
+                    <i class="${iconClass} text-xl"></i>
+                </div>
+                <div class="ml-3 pr-6 text-sm font-normal w-full">
+                    <span class="mb-1 text-sm font-bold text-slate-900 block">${title}</span>
+                    <div class="text-slate-600 text-xs">${message}</div>
+                </div>
+                <button type="button" class="absolute top-4 right-2 ml-auto -mx-1.5 -my-1.5 text-slate-400 hover:text-slate-900 rounded-lg p-1.5 hover:bg-slate-100 inline-flex items-center justify-center h-8 w-8 transition-colors" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+            `;
+            
+            container.appendChild(toast);
+            void toast.offsetWidth; 
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+                toast.classList.add('translate-x-0', 'opacity-100');
+            }, 10);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-x-0', 'opacity-100');
+                toast.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => { if (toast.parentElement) toast.remove(); }, 500);
+            }, 5000);
         }
 
-        const form = document.getElementById('login-form');
-        const errorMessage = document.getElementById('error-message');
+        function togglePassword(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === "password") {
+                input.type = "text";
+                icon.classList.replace("fa-eye", "fa-eye-slash");
+            } else {
+                input.type = "password";
+                icon.classList.replace("fa-eye-slash", "fa-eye");
+            }
+        }
 
-        form.addEventListener('submit', async (e) => {
+        async function handleLogin(e) {
             e.preventDefault();
-            errorMessage.textContent = '';
-            const username = form.username.value;
-            const password = form.password.value;
+            const btn = document.getElementById('login-btn');
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btn.disabled = true;
 
             try {
-                const response = await fetch('/api/admin/login', {
+                const res = await fetch('/api/admin/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password })
+                    body: JSON.stringify({ username: user, password: pass })
                 });
-                const data = await response.json();
-
-                if (response.ok) {
+                
+                const data = await res.json();
+                
+                if (res.ok) {
                     sessionStorage.setItem('adminToken', data.token);
-                    window.location.href = '/dashboard'; 
+                    window.location.href = '/dashboard';
                 } else {
-                    errorMessage.textContent = data.error || 'Invalid credentials.';
+                    showToast('Login Failed', data.error || 'Invalid credentials', 'error');
+                    btn.innerHTML = 'Sign In <i class="fas fa-arrow-right ml-2 text-sm"></i>';
+                    btn.disabled = false;
                 }
-            } catch (error) {
-                errorMessage.textContent = 'Connection error. Please try again.';
+            } catch (err) {
+                showToast('Network Error', 'Server might be offline.', 'error');
+                btn.innerHTML = 'Sign In <i class="fas fa-arrow-right ml-2 text-sm"></i>';
+                btn.disabled = false;
             }
-        });
+        }
+
+        function showForgotPassword() {
+            document.getElementById('forgot-modal').style.display = 'flex';
+        }
+        
+        function closeForgotPassword() {
+            document.getElementById('forgot-modal').style.display = 'none';
+            document.getElementById('step-1').style.display = 'block';
+            document.getElementById('step-2').style.display = 'none';
+            document.getElementById('reset-email').value = '';
+            document.getElementById('reset-otp').value = '';
+            document.getElementById('new-password').value = '';
+            document.getElementById('confirm-password').value = '';
+        }
+
+        async function requestOTP() {
+            const email = document.getElementById('reset-email').value;
+            if(!email) return showToast('Missing Email', 'Please enter your email address.', 'error');
+            
+            const btn = document.getElementById('btn-otp');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending...'; 
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/admin/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email })
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    showToast('OTP Sent!', 'Please check your email for the 4-digit OTP.', 'success');
+                    document.getElementById('step-1').style.display = 'none';
+                    document.getElementById('step-2').style.display = 'block';
+                } else {
+                    showToast('Error', data.error, 'error');
+                }
+            } catch(e) { 
+                showToast('Network Error', 'Could not connect to the server.', 'error'); 
+            }
+            
+            btn.innerHTML = 'Send OTP'; 
+            btn.disabled = false;
+        }
+
+        async function resetPassword() {
+            const email = document.getElementById('reset-email').value;
+            const otp = document.getElementById('reset-otp').value;
+            const np = document.getElementById('new-password').value;
+            const cp = document.getElementById('confirm-password').value;
+
+            if(!otp || !np || !cp) return showToast('Warning', 'Please fill all the fields.', 'error');
+            if(np !== cp) return showToast('Warning', 'Passwords do not match.', 'error');
+            if(np.length < 6) return showToast('Warning', 'Password must be at least 6 characters.', 'error');
+
+            const btn = document.getElementById('btn-reset');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Verifying...'; 
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/admin/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, otp: otp, newPassword: np })
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    showToast('Success', 'Password changed successfully!', 'success');
+                    setTimeout(closeForgotPassword, 1500);
+                } else {
+                    showToast('Error', data.error, 'error');
+                }
+            } catch(e) { 
+                showToast('Network Error', 'Could not connect to the server.', 'error'); 
+            }
+
+            btn.innerHTML = 'Verify & Reset Password'; 
+            btn.disabled = false;
+        }
     </script>
 </body>
 </html>

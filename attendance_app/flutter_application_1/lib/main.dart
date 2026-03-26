@@ -99,18 +99,16 @@ class _LoginScreenState extends State<LoginScreen> {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        // 🚀 FIRST LOGIN CHECK 🚀
         if (responseData['requirePasswordChange'] == true) {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (context) => ChangePasswordScreen(
                 userId: responseData['userId'],
-                oldPassword: _passwordController.text.trim(), // Send old password implicitly
+                oldPassword: _passwordController.text.trim(),
               ),
             ),
           );
         } else {
-          // Standard Login -> Go to Dashboard
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (context) => DashboardScreen(
@@ -598,7 +596,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
 }
 
 // ==========================================
-// --- NEW: FORCE PASSWORD CHANGE SCREEN ---
+// --- FORCE PASSWORD CHANGE SCREEN ---
 // ==========================================
 class ChangePasswordScreen extends StatefulWidget {
   final int userId;
@@ -664,7 +662,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             behavior: SnackBarBehavior.floating,
           ),
         );
-        // Force them to re-login with the new password
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (context) => const LoginScreen()),
           (Route<dynamic> route) => false,
@@ -932,6 +929,79 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  // 🚀 BEAUTIFUL "OUT OF HOURS" DIALOG 🚀
+  void _showOutOfHoursDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        elevation: 10,
+        backgroundColor: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.lock_clock_rounded, size: 48, color: Colors.orange.shade600),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Access Restricted',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.black87),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Clock-in is currently unavailable outside of standard working hours.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, color: Colors.grey, height: 1.5),
+              ),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade200)
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.schedule, size: 18, color: Colors.blue.shade700),
+                    const SizedBox(width: 8),
+                    Text(
+                      '09:00 AM - 06:00 PM',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.blue.shade800),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Got it', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _clockIn() async {
     setState(() { 
       _isLoading = true; 
@@ -964,9 +1034,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (!mounted) return;
         
         if (response.statusCode == 201) {
-          _checkInitialStatus(); // Refresh status (might be 'Late')
+          _checkInitialStatus(); 
           _showResultDialog('Success', responseData['message']);
           await _fetchMonthlyAttendance(); 
+        } 
+        // 🚀 Intercepting the specific Out of Hours error 🚀
+        else if (response.statusCode == 403 || (responseData['error'] != null && responseData['error'].toString().contains("operating hours"))) {
+          _showOutOfHoursDialog();
         } else {
           _showResultDialog('Clock-In Failed', responseData['error']);
         }
@@ -1081,15 +1155,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final bool isCheckedIn = _attendanceStatus == 'Checked In' || _attendanceStatus == 'Late';
-    
-    // NOTE: Change to `DateTime.sunday` for production if you want true Sunday logic.
-    final bool isSunday = DateTime.now().weekday == DateTime.monday; 
+    final bool isSunday = DateTime.now().weekday == DateTime.monday; // Current logic
 
-    // 🚨 PHASE 3: STRICT 9-TO-6 TIME LOCK 🚨
+    // 🚀 STRICT 9-TO-6 TIME LOCK LOGIC 🚀
     final int currentHour = DateTime.now().hour;
-    
-    // IMPORTANT: To enable strict 9-to-6 locking, change 'true' to: (currentHour >= 9 && currentHour < 18)
-    final bool isWithinOperatingHours = true; 
+    // Check if current time is between 9 AM (9) and 6 PM (18)
+    final bool isWithinOperatingHours = (currentHour >= 9 && currentHour < 18); 
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor, 
@@ -1358,10 +1429,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     : Column(
                         children: [
                           GestureDetector(
-                            // 🚨 Disable tap if locked 🚨
-                            onTap: (!isWithinOperatingHours && !isCheckedIn) ? () {
-                                _showResultDialog('Access Denied', 'Clock-in is strictly allowed only between 09:00 AM and 06:00 PM.');
-                            } : _handleAttendance,
+                            // 🚀 SMART TAP LOGIC WITH NEW DIALOG 🚀
+                            onTap: (!isWithinOperatingHours && !isCheckedIn) 
+                                ? _showOutOfHoursDialog 
+                                : _handleAttendance,
                             child: Container(
                               margin: const EdgeInsets.only(top: 10),
                               width: 170, 
@@ -1369,7 +1440,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 gradient: LinearGradient(
-                                  // 🚨 Grey color if locked 🚨
+                                  // Grey color if locked
                                   colors: (!isWithinOperatingHours && !isCheckedIn)
                                       ? [Colors.grey.shade400, Colors.grey.shade600]
                                       : isCheckedIn
@@ -1402,7 +1473,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ),
                             ),
                           ),
-                          // 🚨 Warning Text if locked 🚨
+                          // Warning Text if locked
                           if (!isWithinOperatingHours && !isCheckedIn) ...[
                             const SizedBox(height: 16),
                             const Text('Operating Hours: 09:00 AM - 06:00 PM', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600, fontSize: 14)),
