@@ -5,11 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard | GeoPoint</title>
     
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts & Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
+    <!-- Tailwind Config for Dark Mode -->
     <script>
         tailwind.config = { darkMode: 'class' };
         if (localStorage.getItem('theme') === 'dark') {
@@ -18,26 +24,45 @@
     </script>
     
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        .modal { display: none; transition: opacity 0.3s ease; }
-        #manual-attendance-modal.active, #employee-modal.active, #view-employee-modal.active { 
-            display: flex; align-items: center; justify-content: center; 
+        body { 
+            font-family: 'Inter', sans-serif; 
         }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .modal { 
+            display: none; 
+            transition: opacity 0.3s ease; 
+        }
+        #manual-attendance-modal.active, #employee-modal.active, #view-employee-modal.active { 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        ::-webkit-scrollbar { 
+            width: 6px; 
+            height: 6px; 
+        }
+        ::-webkit-scrollbar-track { 
+            background: transparent; 
+        }
+        ::-webkit-scrollbar-thumb { 
+            background: #cbd5e1; 
+            border-radius: 10px; 
+        }
+        .dark ::-webkit-scrollbar-thumb { 
+            background: #475569; 
+        }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 transition-colors duration-200 relative">
     
-    <div id="debug-logger" class="hidden bg-red-600 text-white p-3 font-mono text-xs fixed bottom-0 w-full shadow-lg border-t-4 border-red-800" style="z-index: 999999;"></div>
+    <!-- Global Error Logger (Hidden by default) -->
+    <div id="debug-logger" class="hidden bg-red-600 text-white p-3 font-mono text-xs fixed bottom-0 w-full z-50 shadow-lg border-t-4 border-red-800"></div>
 
-    <!-- 🚀 Smart Toast Notification Container (100% BULLETPROOF Z-INDEX) 🚀 -->
-    <div id="toast-container" class="fixed bottom-10 right-5 flex flex-col gap-3 min-w-[320px] max-w-sm pointer-events-none" style="z-index: 999999;"></div>
+    <!-- 🚀 Smart Toast Notification Container 🚀 -->
+    <div id="toast-container" class="fixed bottom-10 right-5 z- flex flex-col gap-3 min-w-[320px] max-w-sm pointer-events-none"></div>
 
     <div class="flex h-screen">
         
+        <!-- Sidebar -->
         <aside class="sidebar bg-slate-900 text-white w-64 space-y-6 py-7 px-2 absolute inset-y-0 left-0 md:relative z-20">
             <a href="/dashboard" class="text-white flex items-center space-x-3 px-4">
                 <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30">
@@ -58,11 +83,14 @@
             </nav>
         </aside>
 
+        <!-- Main Content Area -->
         <div class="flex-1 flex flex-col overflow-hidden">
             
+            <!-- Header -->
             <header class="flex justify-between items-center p-6 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700/50 z-10">
                 <h1 class="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
                     Admin Dashboard
+                    <!-- Live Indicator Pulse -->
                     <span class="flex h-3 w-3 relative ml-2" title="Live Data Active">
                       <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                       <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
@@ -82,8 +110,10 @@
                 </div>
             </header>
 
+            <!-- Dashboard Content -->
             <main class="flex-1 overflow-x-hidden overflow-y-auto p-6 lg:p-8">
                 
+                <!-- KPI Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                      <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 flex items-center">
                          <div class="bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 rounded-xl p-4 mr-5">
@@ -105,6 +135,7 @@
                     </div>
                 </div>
 
+                <!-- Charts -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
                     <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 lg:col-span-2">
                         <h2 class="text-lg font-bold mb-4 text-slate-800 dark:text-white">7-Day Attendance Trend</h2>
@@ -120,6 +151,7 @@
                     </div>
                 </div>
 
+                <!-- Employee Directory Table -->
                 <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 mb-8 overflow-hidden">
                     <div class="p-6 border-b border-slate-100 dark:border-slate-700/50 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
                         <h2 class="text-lg font-bold text-slate-800 dark:text-white">Employee Directory</h2>
@@ -140,6 +172,7 @@
                     </div>
                     
                     <div class="overflow-x-auto">
+                        <!-- Clean Table UI -->
                         <table class="min-w-full">
                             <thead class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-700/50">
                                 <tr>
@@ -151,6 +184,7 @@
                                 </tr>
                             </thead>
                             <tbody id="users-table" class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                                <!-- Data injected via JS -->
                             </tbody>
                         </table>
                     </div>
@@ -162,9 +196,10 @@
     <!-- ===================================== -->
     <!-- VIEW EMPLOYEE MODAL (SECURE PROFILE)  -->
     <!-- ===================================== -->
-    <div id="view-employee-modal" class="modal fixed inset-0 bg-slate-900/60 backdrop-blur-sm p-4" style="z-index: 50;">
+    <div id="view-employee-modal" class="modal fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-sm p-4">
         <div class="bg-white dark:bg-slate-800 w-full max-w-3xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden relative m-auto">
-            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 shrink-0" style="z-index: 10;">
+            
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 z-10 shrink-0">
                 <div class="flex items-center space-x-3">
                     <div class="h-10 w-10 rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400 flex items-center justify-center font-bold text-lg" id="view-avatar">A</div>
                     <div>
@@ -178,6 +213,8 @@
             </div>
             
             <div class="p-6 overflow-y-auto flex-1 space-y-6 bg-slate-50/50 dark:bg-slate-800/50">
+                
+                <!-- Personal Info -->
                 <div>
                     <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3 border-b border-slate-200 dark:border-slate-700 pb-1">Personal Information</h4>
                     <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -200,6 +237,7 @@
                     </div>
                 </div>
 
+                <!-- Contact & Job -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3 border-b border-slate-200 dark:border-slate-700 pb-1">Contact Details</h4>
@@ -233,6 +271,7 @@
                     </div>
                 </div>
 
+                <!-- Emergency & KYC -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3 border-b border-slate-200 dark:border-slate-700 pb-1">Emergency Contact</h4>
@@ -272,10 +311,10 @@
     <!-- ===================================== -->
     <!-- ADD/EDIT EMPLOYEE MODAL (FIXED SCROLL)-->
     <!-- ===================================== -->
-    <div id="employee-modal" class="modal fixed inset-0 bg-slate-900/60 backdrop-blur-sm p-4" style="z-index: 50;">
+    <div id="employee-modal" class="modal fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-sm p-4">
         <div class="bg-white dark:bg-slate-800 w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden relative m-auto">
             
-            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 shrink-0" style="z-index: 10;">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 z-10 shrink-0">
                 <h3 id="modal-title" class="text-xl font-bold text-slate-800 dark:text-white">Add New Employee</h3>
                 <button type="button" onclick="closeAddEmployeeModal()" class="text-slate-400 hover:text-red-500 transition-colors">
                     <i class="fas fa-times text-xl"></i>
@@ -286,6 +325,7 @@
                 <input type="hidden" id="userId">
                 <div class="p-6 overflow-y-auto flex-1 space-y-5 bg-white dark:bg-slate-800">
                     
+                    <!-- SECTION 1: Personal Information -->
                     <div class="bg-slate-50 dark:bg-slate-700/30 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
                         <h4 class="text-sm font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-3"><i class="fas fa-user-circle mr-2"></i>1. Personal Information</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -313,6 +353,7 @@
                         </div>
                     </div>
 
+                    <!-- SECTION 2: Contact Details -->
                     <div class="bg-slate-50 dark:bg-slate-700/30 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
                         <h4 class="text-sm font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-3"><i class="fas fa-address-book mr-2"></i>2. Contact Details</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -331,6 +372,7 @@
                         </div>
                     </div>
 
+                    <!-- SECTION 3: Job Details -->
                     <div class="bg-slate-50 dark:bg-slate-700/30 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
                         <h4 class="text-sm font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-3"><i class="fas fa-briefcase mr-2"></i>3. Job Details</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -351,6 +393,7 @@
                         </div>
                     </div>
 
+                    <!-- SECTION 4: Emergency Contact -->
                     <div class="bg-slate-50 dark:bg-slate-700/30 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
                         <h4 class="text-sm font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-3"><i class="fas fa-heartbeat mr-2"></i>4. Emergency Contact</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -365,6 +408,7 @@
                         </div>
                     </div>
 
+                    <!-- SECTION 5: Identity & KYC -->
                     <div class="bg-slate-50 dark:bg-slate-700/30 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
                         <h4 class="text-sm font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-3"><i class="fas fa-id-card mr-2"></i>5. Identity / KYC</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -385,7 +429,7 @@
                     </div>
                 </div>
 
-                <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 shrink-0 flex justify-end gap-3" style="z-index: 10;">
+                <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 shrink-0 flex justify-end gap-3 z-10">
                     <button type="button" onclick="closeAddEmployeeModal()" class="px-6 py-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50 dark:bg-slate-700 dark:border-slate-600 dark:text-white transition-all">Cancel</button>
                     <button type="submit" id="save-employee-btn" class="px-6 py-2 bg-blue-600 text-white rounded-lg font-extrabold hover:bg-blue-700 shadow-md shadow-blue-600/30 transition-all flex items-center">
                         <i class="fas fa-check-circle mr-2"></i> Save Profile
@@ -398,9 +442,9 @@
     <!-- ===================================== -->
     <!-- MANUAL ATTENDANCE MODAL -->
     <!-- ===================================== -->
-    <div id="manual-attendance-modal" class="modal fixed inset-0 bg-slate-900/60 backdrop-blur-sm p-4" style="z-index: 50;">
+    <div id="manual-attendance-modal" class="modal fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-sm p-4">
         <div class="bg-white dark:bg-slate-800 w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden relative m-auto">
-            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 shrink-0" style="z-index: 10;">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 z-10 shrink-0">
                 <h3 class="text-xl font-bold dark:text-white">Manual Entry</h3>
                 <button type="button" onclick="closeManualModal()" class="text-slate-400 hover:text-red-500 transition-colors">
                     <i class="fas fa-times text-xl"></i>
@@ -473,7 +517,9 @@
         }
 
         window.onerror = function(message, source, lineno, colno, error) {
-            console.error(message);
+            const logger = document.getElementById('debug-logger');
+            logger.classList.remove('hidden');
+            logger.innerHTML += `[JS Crash] Line ${lineno}: ${message}<br>`;
         };
 
         function logoutAdmin() {
@@ -675,6 +721,10 @@
                             <button onclick="editUser('${user.user_id}')" title="Edit Profile" class="text-blue-600 bg-blue-50 p-2.5 rounded-lg mr-2 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 transition-colors">
                                 <i class="fas fa-pen text-sm"></i>
                             </button>
+                            <!-- 🚀 NEW BUTTON: UNLOCK DEVICE 🚀 -->
+                            <button onclick="resetDevice('${user.user_id}')" title="Unlock Device (Allow New Phone)" class="text-orange-600 bg-orange-50 p-2.5 rounded-lg mr-2 hover:bg-orange-100 dark:bg-orange-900/30 dark:hover:bg-orange-900/50 transition-colors">
+                                <i class="fas fa-mobile-alt text-sm"></i>
+                            </button>
                             <button onclick="delUser('${user.user_id}')" title="Delete User" class="text-red-600 bg-red-50 p-2.5 rounded-lg hover:bg-red-100 dark:bg-red-900/30 dark:hover:bg-red-900/50 transition-colors">
                                 <i class="fas fa-trash text-sm"></i>
                             </button>
@@ -758,6 +808,23 @@
                     } 
                     else showToast('Error', 'Server refused to delete user.', 'error');
                 } catch(e) { showToast('Network Error', 'Failed to delete user.', 'error'); }
+            }
+        };
+
+        // 🚀 NEW JS FUNCTION TO UNLOCK DEVICE 🚀
+        window.resetDevice = async function(id) {
+            if(confirm("Unlock Device?\nThis will allow the employee to log in from a NEW mobile phone. Are you sure?")) {
+                try {
+                    const res = await fetch(`${API_BASE_URL}/reset-device/${id}`, { method: 'POST' });
+                    if(res.ok) {
+                        showToast('Device Unlocked', 'The employee can now log in from a new device.', 'success');
+                    } else {
+                        const errData = await res.json();
+                        showToast('Error', errData.error || 'Failed to unlock device.', 'error');
+                    }
+                } catch(e) {
+                    showToast('Network Error', 'Failed to connect to server.', 'error');
+                }
             }
         };
 

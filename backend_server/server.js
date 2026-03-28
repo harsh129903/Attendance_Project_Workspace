@@ -30,7 +30,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // 🛠️ AUTO-HEALER (DATABASE MIGRATION)
 // ==========================================
 async function autoHealDatabase() {
-    console.log("🛠️ Checking database schema for Admin & First Login features...");
+    console.log("🛠️ Checking database schema for Device Binding...");
     const queries = [
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS father_name VARCHAR(255);',
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(20);',
@@ -44,6 +44,8 @@ async function autoHealDatabase() {
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS aadhaar VARCHAR(20);',
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS pan VARCHAR(20);',
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS is_first_login BOOLEAN DEFAULT TRUE;',
+        // 🚀 NEW: Device Binding Column
+        'ALTER TABLE users ADD COLUMN IF NOT EXISTS device_id VARCHAR(255);',
         
         // 🚀 Secure Admin Table
         `CREATE TABLE IF NOT EXISTS admin_users (
@@ -161,7 +163,13 @@ const transporter = nodemailer.createTransport({
 
 app.post('/api/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    // 🚀 NEW: Added deviceId expecting from flutter app 🚀
+    const { email, password, deviceId } = req.body;
+    
+    if (!email || !password || !deviceId) {
+        return res.status(400).json({ error: 'Email, password, and device signature are required.' });
+    }
+
     const userResult = await db.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email.trim()]);
     if (!userResult || !userResult.rows || userResult.rows.length === 0) return res.status(404).json({ error: 'User not found' });
     
@@ -175,6 +183,19 @@ app.post('/api/login', async (req, res) => {
 
     if (!isMatch) return res.status(401).json({ error: 'Invalid credentials' });
     
+    // 🔒 🚀 DEVICE BINDING LOGIC 🚀 🔒
+    const dbDeviceId = user.device_id || user.deviceid;
+
+    if (!dbDeviceId) {
+        await db.query('UPDATE users SET device_id = $1 WHERE user_id = $2', [deviceId, user.user_id]);
+        console.log(`📱 Device LOCKED for ${user.email} -> ${deviceId}`);
+    } else if (dbDeviceId !== deviceId) {
+        console.warn(`🚨 SECURITY ALERT: ${user.email} tried to log in from an unauthorized device!`);
+        return res.status(403).json({ 
+            error: 'Device Mismatch! Your account is locked to another mobile device. Please contact HR to unlock your device access.' 
+        });
+    }
+
     if (user.is_first_login || user.is_first_login === null) {
         return res.status(200).json({ message: 'First login detected.', userId: user.user_id, email: user.email, requirePasswordChange: true });
     }
@@ -333,7 +354,7 @@ app.post('/api/admin/forgot-password', async (req, res) => {
             from: process.env.EMAIL_USER, 
             to: email.trim(), 
             subject: 'GeoPoint Admin - Password Reset Verification Code',
-            html: generatePremiumEmailTemplate('Admin', otp, 'Administrator')
+            html: generatePremiumEmailTemplate('Administrator', otp, 'Administrator')
         };
         await transporter.sendMail(mailOptions);
         res.status(200).json({ message: 'OTP successfully sent to admin email.' });
@@ -361,7 +382,7 @@ app.get('/api/admin/users', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Server error: ' + err.message }); }
 });
 
-// 🚀 NEW COMPACT WELCOME EMAIL TEMPLATE FOR ADD USER 🚀
+// 🚀 WELCOME EMAIL WITH FIXED DIRECT DOWNLOAD LINK 🚀
 app.post('/api/admin/users', async (req, res) => {
     try {
         const { fullName, email, fatherName, phone, dob, address, gender, designation, department, emergencyName, emergencyPhone, aadhaar, pan } = req.body; 
@@ -382,7 +403,8 @@ app.post('/api/admin/users', async (req, res) => {
         );
         const newUserData = extractFirstRecord(newUser.rows);
 
-        const apkUrl = process.env.APK_URL || "https://your-website.com/GeoPoint_App.apk"; 
+        // 🚀 THE FIX: DIRECT DOWNLOAD LINK IN ENGLISH 🚀
+        const apkUrl = "https://drive.google.com/uc?export=download&id=1p1WIUDuc_uLfxqx6AxRDRw4UHfbsKx7E"; 
         
         try {
             await transporter.sendMail({
@@ -450,6 +472,15 @@ app.delete('/api/admin/users/:userId', async (req, res) => {
         await db.query('DELETE FROM users WHERE user_id = $1', [req.params.userId]);
         res.status(204).send(); 
     } catch (err) { res.status(500).json({ error: 'Server error: ' + err.message }); }
+});
+
+app.post('/api/admin/reset-device/:userId', async (req, res) => {
+    try {
+        await db.query('UPDATE users SET device_id = NULL WHERE user_id = $1', [req.params.userId]);
+        res.status(200).json({ message: "Device lock removed successfully! Employee can now log in from a new device." });
+    } catch (err) { 
+        res.status(500).json({ error: 'Server error' }); 
+    }
 });
 
 app.get('/api/admin/attendance', async (req, res) => {

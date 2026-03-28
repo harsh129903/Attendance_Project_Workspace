@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -8,11 +9,12 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:fl_chart/fl_chart.dart'; 
+import 'package:device_info_plus/device_info_plus.dart'; // 🚀 IMPORT FOR DEVICE ID
 
 // ==========================================
 // --- SERVER CONFIGURATION ---
 // ==========================================
-String serverBaseUrl = "https://tanisha-prothallium-connie.ngrok-free.dev";
+String serverBaseUrl = "https://tanisha-prothallium-connie.ngrok-free.dev"; // Apni ngrok id yahan rakhein
 
 void main() {
   runApp(const MyApp());
@@ -74,23 +76,44 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _isPasswordHidden = true; 
 
+  // 🚀 GET UNIQUE DEVICE ID FOR BINDING 🚀
+  Future<String> _getDeviceId() async {
+    final DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
+    try {
+      if (Platform.isAndroid) {
+        final AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+        return androidInfo.id; // Unique hardware ID for Android
+      } else if (Platform.isIOS) {
+        final IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
+        return iosInfo.identifierForVendor ?? 'unknown_ios_device'; // Unique for iOS app vendor
+      }
+    } catch (e) {
+      debugPrint('Failed to get device info: $e');
+    }
+    return 'unknown_device';
+  }
+
   Future<void> _login() async {
     FocusManager.instance.primaryFocus?.unfocus(); 
 
     if (_emailController.text.trim().isEmpty || _passwordController.text.trim().isEmpty) {
-      _showErrorDialog('Please enter both email and password.');
+      _showErrorDialog('Incomplete', 'Please enter both email and password.');
       return;
     }
 
     setState(() { _isLoading = true; });
     
     try {
+      // 📱 Fetch device signature before calling API
+      String deviceSignature = await _getDeviceId();
+
       final response = await http.post(
         Uri.parse('$serverBaseUrl/api/login'),
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({
           'email': _emailController.text.trim(),
           'password': _passwordController.text.trim(),
+          'deviceId': deviceSignature, // 🚀 SENDING DEVICE ID TO BACKEND
         }),
       ).timeout(const Duration(seconds: 15)); 
       
@@ -118,26 +141,30 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           );
         }
+      } 
+      // 🚨 HANDLING DEVICE MISMATCH ERROR 🚨
+      else if (response.statusCode == 403 && responseData['error'].toString().contains("Device Mismatch")) {
+         _showDeviceMismatchDialog(responseData['error']);
       } else {
-        _showErrorDialog('Login Failed: ${responseData['error']}');
+        _showErrorDialog('Login Failed', responseData['error'] ?? 'Invalid credentials');
       }
     } on TimeoutException catch (_) {
       if (!mounted) return;
-      _showErrorDialog('Connection Timeout: The server took too long to respond.');
+      _showErrorDialog('Timeout', 'The server took too long to respond.');
     } catch (e) {
       if (!mounted) return;
-      _showErrorDialog('Connection Error: Could not connect to the server.');
+      _showErrorDialog('Error', 'Could not connect to the server. Check your internet or backend URL.');
     } finally {
       if (mounted) { setState(() { _isLoading = false; }); }
     }
   }
 
-  void _showErrorDialog(String message) {
+  void _showErrorDialog(String title, String message) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Login Issue', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         content: Text(message),
         actions: <Widget>[
           TextButton(
@@ -145,6 +172,48 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => Navigator.of(ctx).pop(),
           )
         ],
+      ),
+    );
+  }
+
+  // 🚀 BEAUTIFUL DEVICE MISMATCH DIALOG 🚀
+  void _showDeviceMismatchDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        elevation: 10,
+        backgroundColor: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(color: Colors.red.shade50, shape: BoxShape.circle),
+                child: Icon(Icons.phonelink_erase_rounded, size: 48, color: Colors.red.shade600),
+              ),
+              const SizedBox(height: 20),
+              const Text('Device Locked', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.black87)),
+              const SizedBox(height: 12),
+              Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: Colors.grey, height: 1.5)),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red.shade600, foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Okay, Understood', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -166,11 +235,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)], 
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+          gradient: LinearGradient(colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
         ),
         child: Center(
           child: SingleChildScrollView(
@@ -180,15 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const Icon(Icons.location_on, size: 80, color: Colors.white),
                 const SizedBox(height: 16),
-                const Text(
-                  'GeoPoint',
-                  style: TextStyle(
-                    fontSize: 36,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: -1,
-                  ),
-                ),
+                const Text('GeoPoint', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -1)),
                 const SizedBox(height: 48),
                 Card(
                   elevation: 20,
@@ -203,14 +260,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           decoration: InputDecoration(
-                            labelText: 'Email',
-                            prefixIcon: const Icon(Icons.email_outlined),
-                            filled: true,
-                            fillColor: Colors.grey.shade50,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide.none,
-                            ),
+                            labelText: 'Email', prefixIcon: const Icon(Icons.email_outlined),
+                            filled: true, fillColor: Colors.grey.shade50,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -218,41 +270,23 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _passwordController,
                           obscureText: _isPasswordHidden, 
                           decoration: InputDecoration(
-                            labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            filled: true,
-                            fillColor: Colors.grey.shade50,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide.none,
-                            ),
+                            labelText: 'Password', prefixIcon: const Icon(Icons.lock_outline),
+                            filled: true, fillColor: Colors.grey.shade50,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                             suffixIcon: IconButton(
-                              icon: Icon(
-                                _isPasswordHidden ? Icons.visibility_off : Icons.visibility,
-                                color: Colors.grey,
-                              ),
-                              onPressed: () {
-                                setState(() {
-                                  _isPasswordHidden = !_isPasswordHidden;
-                                });
-                              },
+                              icon: Icon(_isPasswordHidden ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
+                              onPressed: () { setState(() { _isPasswordHidden = !_isPasswordHidden; }); },
                             ),
                           ),
                         ),
-                        
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
                             onPressed: _showForgotPasswordSheet,
-                            child: Text(
-                              'Forgot Password?',
-                              style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600),
-                            ),
+                            child: Text('Forgot Password?', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
                           ),
                         ),
-
                         const SizedBox(height: 16),
-                        
                         _isLoading
                             ? SizedBox(
                                 width: double.infinity,
@@ -263,32 +297,21 @@ class _LoginScreenState extends State<LoginScreen> {
                                     backgroundColor: Colors.blue.shade700.withOpacity(0.5),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                   ),
-                                  child: const SizedBox(
-                                    height: 24,
-                                    width: 24,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
-                                  ),
+                                  child: const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3)),
                                 ),
                               )
                             : Container(
                                 width: double.infinity,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(16),
-                                  gradient: const LinearGradient(
-                                    colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6))
-                                  ]
+                                  gradient: const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)]),
+                                  boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6))]
                                 ),
                                 child: ElevatedButton(
                                   onPressed: _login,
                                   style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(vertical: 16.0),
-                                    backgroundColor: Colors.transparent,
-                                    shadowColor: Colors.transparent,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                    padding: const EdgeInsets.symmetric(vertical: 16.0), backgroundColor: Colors.transparent, shadowColor: Colors.transparent,
+                                    foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                   ),
                                   child: const Text('Login', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                                 ),
