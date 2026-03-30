@@ -190,5 +190,5 @@ Premium HTML Email Delivery
 This project enforces hardware-level identification and precise GPS location tracking. Ensure that your organization has the necessary legal consent and employee privacy policies in place before deploying GeoPoint in a production environment.
 
 <div align="center">
-<b>Built with ❤️ by [Your Name/Handle]</b>
+<b>Built with  by Harsh Singh </b>
 </div>
