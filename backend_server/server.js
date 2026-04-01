@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const fs = require('fs'); // 🚀 NEW: File System module for uploads
+const fs = require('fs'); 
 const db = require('./db');
 const nodemailer = require('nodemailer'); 
 require('dotenv').config();
@@ -21,7 +21,6 @@ let multer;
 let upload;
 try {
     multer = require('multer');
-    // Ensure upload directory exists
     const uploadDir = path.join(__dirname, 'public', 'uploads');
     if (!fs.existsSync(uploadDir)) { fs.mkdirSync(uploadDir, { recursive: true }); }
     
@@ -64,7 +63,7 @@ async function autoHealDatabase() {
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS pan VARCHAR(20);',
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS is_first_login BOOLEAN DEFAULT TRUE;',
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS device_id VARCHAR(255);',
-        'ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_pic TEXT;', // 🚀 Profile Pic Column
+        'ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_pic TEXT;', 
         
         `CREATE TABLE IF NOT EXISTS geofence (
             geofence_id SERIAL PRIMARY KEY, latitude DOUBLE PRECISION, longitude DOUBLE PRECISION, radius_meters INTEGER
@@ -79,6 +78,11 @@ async function autoHealDatabase() {
         `CREATE TABLE IF NOT EXISTS admin_users (
             id SERIAL PRIMARY KEY, username VARCHAR(50) UNIQUE, email VARCHAR(255), 
             password VARCHAR(255), reset_otp VARCHAR(10), otp_expiry TIMESTAMP
+        );`,
+
+        // 🚀 NEW: Broadcast Announcements Table
+        `CREATE TABLE IF NOT EXISTS announcements (
+            id SERIAL PRIMARY KEY, message TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );`
     ];
     
@@ -195,20 +199,14 @@ app.post('/api/login', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// 🚀 PROFILE UPLOAD API
 app.post('/api/upload-profile/:userId', upload.single('profilePic'), async (req, res) => {
     try {
         if (!req.file) return res.status(400).json({ error: 'No file uploaded.' });
-        
         const userId = req.params.userId;
         const profilePicUrl = '/uploads/' + req.file.filename; 
-        
         await db.query('UPDATE users SET profile_pic = $1 WHERE user_id = $2', [profilePicUrl, userId]);
-        
         res.status(200).json({ message: 'Profile updated successfully!', profilePicUrl: profilePicUrl });
-    } catch (err) {
-        res.status(500).json({ error: 'Server error: ' + err.message });
-    }
+    } catch (err) { res.status(500).json({ error: 'Server error: ' + err.message }); }
 });
 
 app.post('/api/change-password', async (req, res) => {
@@ -216,7 +214,6 @@ app.post('/api/change-password', async (req, res) => {
         const { userId, oldPassword, newPassword } = req.body;
         const userResult = await db.query('SELECT * FROM users WHERE user_id = $1', [userId]);
         const user = extractFirstRecord(userResult.rows);
-        
         let isMatch = false;
         if (user.password.startsWith('$2b$') || user.password.startsWith('$2a$')) isMatch = await bcrypt.compare(oldPassword, user.password);
         else isMatch = (user.password === oldPassword);
@@ -266,15 +263,19 @@ app.post('/api/clock-in', async (req, res) => {
     const { userId, latitude, longitude } = req.body;
     if (!userId || latitude == null || longitude == null) return res.status(400).json({ error: "Invalid location data received." });
     
-    const currentHour = new Date().getHours();
-    if (currentHour < 9 || currentHour >= 18) return res.status(403).json({ error: "Restricted outside operating hours." });
+    // 🚧 TESTING MODE: Operating hours check disabled for night testing 🚧
+    // const currentHour = new Date().getHours();
+    // if (currentHour < 9 || currentHour >= 18) return res.status(403).json({ error: "Restricted outside operating hours." });
 
     const geofenceResult = await db.query('SELECT * FROM geofence WHERE geofence_id = 1');
     const office = extractFirstRecord(geofenceResult.rows);
     if (!office || office.latitude == null || office.longitude == null) return res.status(500).json({ error: "Office location is not configured in the database." });
 
     const distance = getDistance(latitude, longitude, office.latitude, office.longitude);
-    if (distance > office.radius_meters) return res.status(400).json({ error: `You are too far from the office. Distance: ${Math.round(distance)}m` });
+    if (distance > office.radius_meters) {
+        const distanceInKm = (distance / 1000).toFixed(2);
+        return res.status(400).json({ error: `Access Denied: You are currently ${distanceInKm} km away from the workplace. Clock-in is only permitted within ${office.radius_meters} meters of the authorized office location.` });
+    }
 
     const newAttendance = await db.query('INSERT INTO attendance (user_id, clock_in_latitude, clock_in_longitude, status) VALUES ($1, $2, $3, $4) RETURNING *', [userId, latitude, longitude, 'Checked In']);
     res.status(201).json({ message: `Clock-in successful!`, attendance: extractFirstRecord(newAttendance.rows) });
@@ -323,6 +324,18 @@ app.get('/api/leaves/:userId', async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// 🚀 NEW: Fetch Latest Broadcast for Employee App
+app.get('/api/broadcast', async (req, res) => {
+    try {
+        const result = await db.query('SELECT * FROM announcements ORDER BY created_at DESC LIMIT 1');
+        if (result.rows && result.rows.length > 0) {
+            res.json(extractFirstRecord(result.rows));
+        } else {
+            res.json(null);
+        }
+    } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 
 // ==========================================
 // --- SECURE ADMIN ROUTES ---
@@ -353,9 +366,7 @@ app.post('/api/admin/forgot-password', async (req, res) => {
         await db.query('UPDATE admin_users SET reset_otp = $1, otp_expiry = $2 WHERE id = $3', [otp, expiryTime, admin.id]);
         
         const mailOptions = {
-            from: process.env.EMAIL_USER, 
-            to: email.trim(), 
-            subject: 'GeoPoint Admin - Password Reset Verification Code',
+            from: process.env.EMAIL_USER, to: email.trim(), subject: 'GeoPoint Admin - Password Reset Verification Code',
             html: generatePremiumEmailTemplate('Administrator', otp, 'Administrator')
         };
         await transporter.sendMail(mailOptions);
@@ -408,9 +419,7 @@ app.post('/api/admin/users', async (req, res) => {
         
         try {
             await transporter.sendMail({
-                from: process.env.EMAIL_USER, 
-                to: email.trim(), 
-                subject: 'Welcome to GeoPoint Attendance! 🎉',
+                from: process.env.EMAIL_USER, to: email.trim(), subject: 'Welcome to GeoPoint Attendance! 🎉',
                 html: `
                     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f7f6; padding: 30px 15px; margin: 0; color: #333;">
                         <div style="max-width: 500px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; border: 1px solid #eaeaec; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
@@ -532,6 +541,16 @@ app.get('/api/admin/export-attendance', async (req, res) => {
         res.attachment('GeoPoint_Attendance_Report.csv');
         return res.send(csvHeader + csvRows);
     } catch (error) { res.status(500).json({ error: 'Error generating report: ' + error.message }); }
+});
+
+// 🚀 NEW: Admin Creates a Broadcast
+app.post('/api/admin/broadcast', async (req, res) => {
+    try {
+        const { message } = req.body;
+        if (!message) return res.status(400).json({ error: 'Message cannot be empty' });
+        await db.query('INSERT INTO announcements (message) VALUES ($1)', [message]);
+        res.status(201).json({ message: 'Broadcast sent successfully!' });
+    } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // --- FRONTEND ROUTES ---

@@ -830,10 +830,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                         ),
                         elevation: 0,
                       ),
-                      child: const Text(
-                        'Send Verification Code', 
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)
-                      ),
+                      child: const Text('Send Verification Code', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ),
                   ),
           ] else ...[
@@ -925,10 +922,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                         ),
                         elevation: 0,
                       ),
-                      child: const Text(
-                        'Verify & Save Password', 
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)
-                      ),
+                      child: const Text('Verify & Save Password', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ),
                   ),
           ],
@@ -1180,10 +1174,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                   ),
-                                  child: const Text(
-                                    'Save Password', 
-                                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                                  ),
+                                  child: const Text('Save Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                                 ),
                               ),
                       ],
@@ -1233,14 +1224,134 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int _presentDaysCount = 0;
   final DateTime _focusedDay = DateTime.now();
 
+  Timer? _timeTimer;
+  Timer? _broadcastTimer;
+
+  // 🚀 VARIABLES FOR NOTICE BUTTON
+  String? _latestAnnouncementMessage;
+  int? _latestAnnouncementId;
+  bool _hasUnreadNotice = false;
+
   @override
   void initState() {
     super.initState();
     _currentProfilePicUrl = widget.profilePic;
     _updateTime();
-    Timer.periodic(const Duration(seconds: 1), (Timer t) => _updateTime());
+    
+    // Time update timer
+    _timeTimer = Timer.periodic(const Duration(seconds: 1), (Timer t) => _updateTime());
+    
     _checkInitialStatus();
     _fetchMonthlyAttendance(); 
+    _checkAnnouncements(); 
+    
+    // Har 15 sec pe naya message check karega
+    _broadcastTimer = Timer.periodic(const Duration(seconds: 15), (Timer t) => _checkAnnouncements());
+  }
+
+  @override
+  void dispose() {
+    _timeTimer?.cancel();
+    _broadcastTimer?.cancel();
+    super.dispose();
+  }
+
+  // 🚀 FETCH ANNOUNCEMENT & SET UNREAD STATUS 🚀
+  Future<void> _checkAnnouncements() async {
+    try {
+      final response = await http.get(Uri.parse('$serverBaseUrl/api/broadcast')).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200 && response.body != 'null' && response.body.isNotEmpty) {
+        final data = jsonDecode(response.body);
+        if (data != null && data['id'] != null) {
+          final int broadcastId = data['id'];
+          final String message = data['message'];
+
+          final prefs = await SharedPreferences.getInstance();
+          final int lastSeenId = prefs.getInt('last_broadcast_id') ?? 0;
+
+          if (mounted) {
+            setState(() {
+              _latestAnnouncementId = broadcastId;
+              _latestAnnouncementMessage = message;
+              _hasUnreadNotice = broadcastId > lastSeenId;
+            });
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint("Error checking broadcasts: $e");
+    }
+  }
+
+  // 🚀 SHOW NOTICE DIALOG 🚀
+  void _showBroadcastDialog(String message, int broadcastId) {
+    showDialog(
+      context: context,
+      barrierDismissible: !_hasUnreadNotice, // Unread hai toh force read, warna bahar click pe band ho jayega
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)), 
+        elevation: 20, 
+        backgroundColor: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(28.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20), 
+                decoration: BoxDecoration(color: Colors.indigo.shade50, shape: BoxShape.circle), 
+                child: Icon(Icons.campaign_rounded, size: 52, color: Colors.indigo.shade600),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Company Notice', 
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.black87, letterSpacing: -0.5),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.blueGrey.shade50, 
+                  borderRadius: BorderRadius.circular(16), 
+                  border: Border.all(color: Colors.blueGrey.shade200),
+                ),
+                child: Text(
+                  message, 
+                  textAlign: TextAlign.center, 
+                  style: const TextStyle(fontSize: 15, color: Colors.black87, fontWeight: FontWeight.w600, height: 1.5)
+                ),
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.indigo.shade600, 
+                    foregroundColor: Colors.white, 
+                    padding: const EdgeInsets.symmetric(vertical: 16), 
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), 
+                    elevation: 0,
+                  ),
+                  onPressed: () async {
+                    if (_hasUnreadNotice) {
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setInt('last_broadcast_id', broadcastId);
+                      if (mounted) {
+                        setState(() {
+                          _hasUnreadNotice = false; // Blinking rok dega
+                        });
+                      }
+                    }
+                    Navigator.of(ctx).pop();
+                  }, 
+                  child: const Text('Acknowledge', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _updateTime() {
@@ -1264,7 +1375,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return '$serverBaseUrl$_currentProfilePicUrl';
   }
 
-  // 🚀 PROFILE PICTURE BOTTOM SHEET (WITH REMOVE OPTION) 🚀
   void _showProfilePicOptions() {
     showModalBottomSheet(
       context: context,
@@ -1384,6 +1494,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _isLoading = true; 
         _loadingStatusText = "Uploading photo..."; 
       });
+      
       try {
         var request = http.MultipartRequest('POST', Uri.parse('$serverBaseUrl/api/upload-profile/${widget.userId}'));
         request.files.add(await http.MultipartFile.fromPath('profilePic', image.path));
@@ -1396,9 +1507,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           setState(() { 
             _currentProfilePicUrl = responseData['profilePicUrl']; 
           });
+          
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('profilePic', _currentProfilePicUrl);
-          
+
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -1495,8 +1607,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)), 
-        elevation: 20, 
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        elevation: 20,
         backgroundColor: Colors.white,
         child: Padding(
           padding: const EdgeInsets.all(28.0),
@@ -1504,8 +1616,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(20), 
-                decoration: BoxDecoration(color: Colors.orange.shade50, shape: BoxShape.circle), 
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50, 
+                  shape: BoxShape.circle,
+                ),
                 child: Icon(Icons.lock_clock_rounded, size: 52, color: Colors.orange.shade600),
               ),
               const SizedBox(height: 24),
@@ -1528,29 +1643,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   border: Border.all(color: Colors.grey.shade200),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center, 
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.schedule, size: 20, color: Colors.blue.shade700), 
-                    const SizedBox(width: 10), 
+                    Icon(Icons.schedule, size: 20, color: Colors.blue.shade700),
+                    const SizedBox(width: 10),
                     Text(
                       '09:00 AM - 06:00 PM', 
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.blue.shade800),
-                    )
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 28),
               SizedBox(
-                width: double.infinity, 
+                width: double.infinity,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary, 
-                    foregroundColor: Colors.white, 
-                    padding: const EdgeInsets.symmetric(vertical: 16), 
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), 
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
-                  ), 
-                  onPressed: () => Navigator.of(ctx).pop(), 
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(),
                   child: const Text('Got it', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
@@ -1572,6 +1687,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       
       if (status.isGranted) {
         setState(() { _loadingStatusText = 'Tracking & verifying...'; });
+        
         Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
         
         setState(() { _loadingStatusText = 'Connecting to GeoPoint server...'; });
@@ -1625,6 +1741,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       
       if (status.isGranted) {
         setState(() { _loadingStatusText = 'Processing clock-out request...'; });
+        
         Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
         
         final response = await http.post(
@@ -1695,8 +1812,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)), 
-        elevation: 20, 
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        elevation: 20,
         backgroundColor: Colors.white,
         child: Padding(
           padding: const EdgeInsets.all(28.0),
@@ -1704,8 +1821,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(20), 
-                decoration: BoxDecoration(color: Colors.blue.shade50, shape: BoxShape.circle), 
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade50, 
+                  shape: BoxShape.circle,
+                ),
                 child: Icon(Icons.support_agent_rounded, size: 52, color: Colors.blue.shade700),
               ),
               const SizedBox(height: 20),
@@ -1751,15 +1871,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 24),
               SizedBox(
-                width: double.infinity, 
+                width: double.infinity,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blueGrey.shade900, 
-                    foregroundColor: Colors.white, 
-                    padding: const EdgeInsets.symmetric(vertical: 16), 
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ), 
-                  onPressed: () => Navigator.pop(ctx), 
+                  ),
+                  onPressed: () => Navigator.pop(ctx),
                   child: const Text('Close Window', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
@@ -2046,8 +2166,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final bool isSunday = DateTime.now().weekday == DateTime.sunday; 
     final int currentHour = DateTime.now().hour;
     
-    // STRICT TIME LOCK ENABLED (9:00 AM to 5:59 PM)
-    final bool isWithinOperatingHours = (currentHour >= 9 && currentHour < 18); 
+    // 🚧 TESTING MODE ENABLED (Always true). For strict locks, change to: (currentHour >= 9 && currentHour < 18) 🚧
+    final bool isWithinOperatingHours = true; 
 
     return Scaffold(
       drawer: _buildDrawer(), 
@@ -2071,6 +2191,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
           )
         ],
       ),
+      // 🚀 SMART MEGAPHONE FAB 🚀
+      floatingActionButton: NoticeMegaphone(
+        isUnread: _hasUnreadNotice,
+        onTap: () {
+          if (_latestAnnouncementMessage != null && _latestAnnouncementId != null) {
+            _showBroadcastDialog(_latestAnnouncementMessage!, _latestAnnouncementId!);
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('No announcements available.'), backgroundColor: Colors.blueGrey)
+            );
+          }
+        },
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
@@ -2439,6 +2573,76 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 // ==========================================
+// --- 🚀 SMART MEGAPHONE WIDGET 🚀 ---
+// ==========================================
+class NoticeMegaphone extends StatefulWidget {
+  final bool isUnread;
+  final VoidCallback onTap;
+  const NoticeMegaphone({super.key, required this.isUnread, required this.onTap});
+
+  @override
+  State<NoticeMegaphone> createState() => _NoticeMegaphoneState();
+}
+
+class _NoticeMegaphoneState extends State<NoticeMegaphone> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    )..repeat(reverse: true);
+    
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.15).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.isUnread) {
+      // 🚨 Naya Notice - Blinking Red
+      return ScaleTransition(
+        scale: _scaleAnimation,
+        child: FloatingActionButton.extended(
+          onPressed: widget.onTap,
+          backgroundColor: Colors.redAccent,
+          elevation: 8,
+          icon: const Icon(Icons.campaign_rounded, color: Colors.white, size: 28),
+          label: const Text(
+            "NEW NOTICE!", 
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1),
+          ),
+        ),
+      );
+    } else {
+      // ✅ Padh liya - Static Grey
+      return FloatingActionButton.extended(
+        onPressed: widget.onTap,
+        backgroundColor: Colors.blueGrey.shade100,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        icon: Icon(Icons.campaign_rounded, color: Colors.blueGrey.shade700, size: 20),
+        label: Text(
+          "Latest Notice", 
+          style: TextStyle(color: Colors.blueGrey.shade700, fontWeight: FontWeight.w800, fontSize: 13),
+        ),
+      );
+    }
+  }
+}
+
+// ==========================================
 // --- 🚀 PROFILE SCREEN ---
 // ==========================================
 class ProfileScreen extends StatelessWidget {
@@ -2631,7 +2835,10 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
             );
           } else if (snapshot.hasError) {
             return Center(
-              child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)),
+              child: Text(
+                'Error: ${snapshot.error}', 
+                style: const TextStyle(color: Colors.red),
+              ),
             );
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
             return Center(
@@ -2679,7 +2886,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                                 title: 'Clock In', 
                                 icon: Icons.login_rounded, 
                                 time: _formatHistoryTime(record['clock_in_time']), 
-                                timeColor: const Color(0xFF10B981),
+                                timeColor: const Color(0xFF10B981)
                               ),
                             ),
                             Container(width: 1, height: 40, color: Colors.grey.shade200),
@@ -2688,7 +2895,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                                 title: 'Clock Out', 
                                 icon: Icons.logout_rounded, 
                                 time: _formatHistoryTime(record['clock_out_time']), 
-                                timeColor: Colors.red.shade500,
+                                timeColor: Colors.red.shade500
                               ),
                             ),
                           ],
@@ -2715,18 +2922,15 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.center, 
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 14, color: Colors.grey.shade400), 
-            const SizedBox(width: 6), 
+            Icon(icon, size: 14, color: Colors.grey.shade400),
+            const SizedBox(width: 6),
             Text(title, style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w700)),
-          ]
+          ],
         ),
         const SizedBox(height: 8),
-        Text(
-          time, 
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: timeColor, letterSpacing: -0.5),
-        ),
+        Text(time, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: timeColor, letterSpacing: -0.5)),
       ],
     );
   }
@@ -2793,7 +2997,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     
     try {
         final response = await http.post(
-            Uri.parse('$serverBaseUrl/api/leaves'), 
+            Uri.parse('$serverBaseUrl/api/leaves'),
             headers: {'Content-Type': 'application/json; charset=UTF-8'},
             body: jsonEncode({
               'userId': widget.userId, 
@@ -2817,11 +3021,11 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
       if (!mounted) return; 
       _showResultDialog('Connection Error', 'Could not connect to the server.');
     } finally { 
-      if (mounted) {
+      if (mounted) { 
         setState(() { 
           _isLoading = false; 
         }); 
-      }
+      } 
     }
   }
 
@@ -2830,7 +3034,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), 
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
         content: Text(message),
         actions: <Widget>[
           TextButton(
@@ -2861,17 +3065,17 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
               children: [
                 Expanded(
                   child: InkWell(
-                    onTap: () => _selectDate(context, true), 
+                    onTap: () => _selectDate(context, true),
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
-                      padding: const EdgeInsets.all(20), 
+                      padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         color: Colors.white, 
                         borderRadius: BorderRadius.circular(20), 
                         border: Border.all(color: Colors.grey.shade200),
                       ),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start, 
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
@@ -2879,16 +3083,12 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                               const SizedBox(width: 8), 
                               const Text('Start Date', style: TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w700)),
                             ],
-                          ), 
-                          const SizedBox(height: 12), 
+                          ),
+                          const SizedBox(height: 12),
                           Text(
                             _startDate == null ? 'Select' : DateFormat('dd MMM, yyyy').format(_startDate!), 
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900, 
-                              fontSize: 16, 
-                              color: _startDate == null ? Colors.grey : Colors.black87,
-                            ),
-                          )
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _startDate == null ? Colors.grey : Colors.black87),
+                          ),
                         ],
                       ),
                     ),
@@ -2897,17 +3097,17 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: InkWell(
-                    onTap: () => _selectDate(context, false), 
+                    onTap: () => _selectDate(context, false),
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
-                      padding: const EdgeInsets.all(20), 
+                      padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         color: Colors.white, 
                         borderRadius: BorderRadius.circular(20), 
                         border: Border.all(color: Colors.grey.shade200),
                       ),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start, 
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
@@ -2915,16 +3115,12 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                               const SizedBox(width: 8), 
                               const Text('End Date', style: TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w700)),
                             ],
-                          ), 
-                          const SizedBox(height: 12), 
+                          ),
+                          const SizedBox(height: 12),
                           Text(
                             _endDate == null ? 'Select' : DateFormat('dd MMM, yyyy').format(_endDate!), 
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900, 
-                              fontSize: 16, 
-                              color: _endDate == null ? Colors.grey : Colors.black87,
-                            ),
-                          )
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _endDate == null ? Colors.grey : Colors.black87),
+                          ),
                         ],
                       ),
                     ),
@@ -2933,25 +3129,25 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
               ],
             ),
             const SizedBox(height: 32),
-            const Text('Reason for Leave', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.black87)), 
+            const Text('Reason for Leave', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.black87)),
             const SizedBox(height: 16),
             TextField(
               controller: _reasonController, 
-              maxLines: 5, 
-              style: const TextStyle(fontWeight: FontWeight.w500), 
+              maxLines: 5,
+              style: const TextStyle(fontWeight: FontWeight.w500),
               decoration: InputDecoration(
                 hintText: 'Please describe the reason clearly...', 
-                hintStyle: TextStyle(color: Colors.grey.shade400), 
+                hintStyle: TextStyle(color: Colors.grey.shade400),
                 filled: true, 
-                fillColor: Colors.white, 
+                fillColor: Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(20), 
                   borderSide: BorderSide.none,
-                ), 
+                ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(20), 
                   borderSide: BorderSide(color: Colors.grey.shade200),
-                ), 
+                ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(20), 
                   borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
@@ -2959,17 +3155,17 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
               ),
             ),
             const SizedBox(height: 40),
-            _isLoading 
-                ? const Center(child: CircularProgressIndicator()) 
+            _isLoading
+                ? const Center(child: CircularProgressIndicator())
                 : Container(
-                    width: double.infinity, 
+                    width: double.infinity,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20), 
                       gradient: const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)]), 
                       boxShadow: [
                         BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))
                       ]
-                    ), 
+                    ),
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 20), 
@@ -2977,7 +3173,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                         shadowColor: Colors.transparent, 
                         foregroundColor: Colors.white, 
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      ), 
+                      ),
                       onPressed: _submitLeaveRequest, 
                       child: const Text('Submit Request', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
                     ),
@@ -3023,17 +3219,17 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
   String _formatLeaveDate(String dateString) { 
     return DateFormat('dd MMM yyyy').format(DateTime.parse(dateString)); 
   }
-  
-  Color _getStatusColor(String status) { 
-    if (status == 'Approved') return Colors.green.shade700; 
-    if (status == 'Rejected') return Colors.red.shade700; 
-    return Colors.orange.shade700; 
+
+  Color _getStatusColor(String status) {
+      if (status == 'Approved') return Colors.green.shade700;
+      if (status == 'Rejected') return Colors.red.shade700;
+      return Colors.orange.shade700;
   }
-  
-  Color _getStatusBgColor(String status) { 
-    if (status == 'Approved') return Colors.green.shade50; 
-    if (status == 'Rejected') return Colors.red.shade50; 
-    return Colors.orange.shade50; 
+
+  Color _getStatusBgColor(String status) {
+      if (status == 'Approved') return Colors.green.shade50;
+      if (status == 'Rejected') return Colors.red.shade50;
+      return Colors.orange.shade50;
   }
 
   @override
@@ -3069,7 +3265,7 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
             );
           } else if (snapshot.hasError) {
             return Center(
-              child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)),
+              child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red))
             );
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
             return Center(
@@ -3080,7 +3276,7 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
                   const SizedBox(height: 16), 
                   Text(
                     'No records found.', 
-                    style: TextStyle(color: Colors.grey.shade500, fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 16, fontWeight: FontWeight.bold)
                   )
                 ]
               )
@@ -3107,27 +3303,27 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
                       children: [
                         Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start, 
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 '${_formatLeaveDate(record['start_date'])} to ${_formatLeaveDate(record['end_date'])}', 
                                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.black87, letterSpacing: -0.5),
-                              ), 
-                              const SizedBox(height: 8), 
+                              ),
+                              const SizedBox(height: 8),
                               Text(
                                 'Reason: ${record['reason']}', 
                                 style: TextStyle(color: Colors.grey.shade600, fontSize: 14, fontWeight: FontWeight.w500),
-                              )
-                            ]
-                          )
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(width: 16),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), 
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           decoration: BoxDecoration(
                             color: _getStatusBgColor(record['status']), 
                             borderRadius: BorderRadius.circular(12),
-                          ), 
+                          ),
                           child: Text(
                             record['status'], 
                             style: TextStyle(

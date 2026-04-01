@@ -5,52 +5,115 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard | GeoPoint Pro</title>
     
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
+    <!-- Tailwind Config for Dark Mode -->
     <script>
-        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
-        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+        tailwind.config = { 
+            darkMode: 'class', 
+            theme: { 
+                extend: { 
+                    fontFamily: { sans: ['Inter', 'sans-serif'] } 
+                } 
+            } 
+        };
+        if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
     </script>
     
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-        .dark ::-webkit-scrollbar-thumb { background: #475569; }
-        .chart-bg { background-image: radial-gradient(#e2e8f0 1px, transparent 1px); background-size: 20px 20px; }
-        .dark .chart-bg { background-image: radial-gradient(#1e293b 1px, transparent 1px); }
+        body { 
+            font-family: 'Inter', sans-serif; 
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { 
+            width: 6px; 
+            height: 6px; 
+        }
+        ::-webkit-scrollbar-track { 
+            background: transparent; 
+        }
+        ::-webkit-scrollbar-thumb { 
+            background: #cbd5e1; 
+            border-radius: 10px; 
+        }
+        .dark ::-webkit-scrollbar-thumb { 
+            background: #475569; 
+        }
+        
+        /* Chart Background Grid */
+        .chart-bg { 
+            background-image: radial-gradient(#e2e8f0 1px, transparent 1px); 
+            background-size: 20px 20px; 
+        }
+        .dark .chart-bg { 
+            background-image: radial-gradient(#1e293b 1px, transparent 1px); 
+        }
 
         /* 🚀 BULLETPROOF MODAL CSS 🚀 */
         .super-modal {
-            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background-color: rgba(15, 23, 42, 0.7); backdrop-filter: blur(8px);
-            z-index: 999999 !important; display: none; align-items: center; justify-content: center;
-            padding: 1rem; opacity: 0; transition: opacity 0.2s ease-out;
+            position: fixed; 
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(15, 23, 42, 0.7); 
+            backdrop-filter: blur(8px);
+            z-index: 999999 !important; 
+            display: none; 
+            align-items: center; 
+            justify-content: center;
+            padding: 1rem; 
+            opacity: 0; 
+            transition: opacity 0.2s ease-out;
         }
-        .super-modal.active { display: flex; opacity: 1; }
+        .super-modal.active { 
+            display: flex; 
+            opacity: 1; 
+        }
         .super-modal-content {
-            background-color: white; border-radius: 1.5rem; width: 100%; max-height: 90vh;
-            overflow-y: auto; transform: scale(0.95); transition: transform 0.2s ease-out;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column;
+            background-color: white; 
+            border-radius: 1.5rem; 
+            width: 100%; 
+            max-height: 90vh;
+            overflow-y: auto; 
+            transform: scale(0.95); 
+            transition: transform 0.2s ease-out;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); 
+            display: flex; 
+            flex-direction: column;
         }
         .dark .super-modal-content { background-color: #1e293b; color: white; }
         .super-modal.active .super-modal-content { transform: scale(1); }
+
+        /* 🚀 FORCE TOAST ON TOP 🚀 */
+        #toast-container {
+            z-index: 2147483647 !important; 
+        }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 transition-colors duration-300 relative min-h-screen flex flex-col selection:bg-blue-200 selection:text-blue-900">
     
+    <!-- Background Grid -->
     <div class="fixed inset-0 pointer-events-none z-0 chart-bg opacity-60"></div>
+    
+    <!-- Debug Logger & Toast Container -->
     <div id="debug-logger" class="hidden bg-red-600 text-white p-3 font-mono text-xs fixed bottom-0 w-full z- shadow-lg border-t-4 border-red-800"></div>
-    <div id="toast-container" class="fixed bottom-10 right-5 z- flex flex-col gap-3 min-w-[320px] max-w-sm pointer-events-none"></div>
+    <div id="toast-container" class="fixed bottom-10 right-5 flex flex-col gap-3 min-w-[320px] max-w-sm pointer-events-none"></div>
 
-    <!-- 🚀 TOP NAVIGATION BAR 🚀 -->
+    <!-- 🚀 TOP NAVIGATION BAR (REPLACES OLD SIDEBAR) 🚀 -->
     <header class="sticky top-0 z-40 w-full bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border-b border-slate-200 dark:border-slate-700/50 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
+                
+                <!-- Left Side: Logo & Navigation -->
                 <div class="flex items-center gap-8">
                     <a href="/dashboard" class="flex items-center gap-2 group">
                         <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
@@ -58,7 +121,8 @@
                         </div>
                         <span class="text-xl font-black tracking-tight text-slate-800 dark:text-white">GeoPoint</span>
                     </a>
-                    <!-- Desktop Nav -->
+                    
+                    <!-- Desktop Nav Links -->
                     <nav class="hidden md:flex items-center space-x-2 bg-slate-100/50 dark:bg-slate-900/50 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
                         <a href="/dashboard" class="px-4 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 font-bold shadow-sm border border-slate-200 dark:border-slate-600 transition-all flex items-center">
                             <i class="fas fa-chart-pie mr-2 text-sm"></i> Dashboard
@@ -72,7 +136,7 @@
                     </nav>
                 </div>
                 
-                <!-- NEW PRO RIGHT ACTIONS -->
+                <!-- Right Side: Pro Actions & Profile -->
                 <div class="flex items-center space-x-3">
                     
                     <!-- Live Badge + Clock -->
@@ -86,22 +150,25 @@
                         <span id="live-clock" class="text-[10px] font-bold text-slate-500 dark:text-slate-400 tracking-wider font-mono">00:00:00</span>
                     </div>
 
-                    <!-- Settings Gear Icon (Geofence Setup) -->
+                    <!-- Megaphone (Broadcast Announcements) -->
+                    <button onclick="openBroadcastModal()" class="relative w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:bg-slate-700/50 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-indigo-400 transition-all" title="Send Broadcast">
+                        <i class="fas fa-bullhorn text-sm"></i>
+                    </button>
+
+                    <!-- Settings (Geofence Setup) -->
                     <button onclick="openGeofenceModal()" class="w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:bg-slate-700/50 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-blue-400 transition-all" title="Geofence Setup">
                         <i class="fas fa-cog text-sm"></i>
                     </button>
-
-                    <!-- Notification Bell -->
-                    <button onclick="showToast('Notifications', 'System is up to date.', 'success')" class="relative w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:bg-slate-700/50 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-blue-400 transition-all">
-                        <i class="fas fa-bell text-sm"></i>
-                        <span class="absolute top-1 right-1.5 flex h-2.5 w-2.5">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 border border-white dark:border-slate-800"></span>
-                        </span>
+                    
+                    <!-- Sync / Refresh -->
+                    <button onclick="manualRefresh()" class="w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:text-blue-600 dark:bg-slate-700/50 dark:text-slate-400 transition-all" title="Refresh Data">
+                        <i id="sync-icon" class="fas fa-sync-alt text-sm"></i>
                     </button>
                     
-                    <button onclick="manualRefresh()" class="w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:text-blue-600 dark:bg-slate-700/50 dark:text-slate-400 transition-all"><i id="sync-icon" class="fas fa-sync-alt text-sm"></i></button>
-                    <button onclick="toggleTheme()" class="w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-700/50 dark:text-slate-400 hover:text-yellow-500 transition-all"><i id="theme-icon" class="fas fa-moon text-sm"></i></button>
+                    <!-- Theme Toggle -->
+                    <button onclick="toggleTheme()" class="w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-700/50 dark:text-slate-400 hover:text-yellow-500 transition-all" title="Toggle Theme">
+                        <i id="theme-icon" class="fas fa-moon text-sm"></i>
+                    </button>
                     
                     <div class="h-6 w-px bg-slate-300 dark:bg-slate-700 mx-1"></div>
                     
@@ -112,7 +179,8 @@
                                 A
                             </div>
                         </button>
-                        <!-- Dropdown Menu -->
+                        
+                        <!-- Dropdown Menu Container -->
                         <div id="profile-dropdown" class="hidden absolute right-0 mt-3 w-56 rounded-2xl shadow-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 z- opacity-0 transform scale-95 transition-all duration-200 origin-top-right">
                             <div class="p-4 border-b border-slate-100 dark:border-slate-700">
                                 <p class="text-sm text-slate-900 dark:text-white font-extrabold">Administrator</p>
@@ -132,22 +200,33 @@
                 </div>
             </div>
         </div>
+        
         <!-- Mobile Bottom Nav -->
-        <div class="md:hidden border-t border-slate-200 dark:border-slate-700/50 bg-slate-50 dark:bg-slate-800/80 backdrop-blur-md">
+        <div class="md:hidden border-t border-slate-200 dark:border-slate-700/50 bg-slate-50 dark:bg-slate-800/80 backdrop-blur-md w-full">
             <nav class="flex justify-around p-2">
-                <a href="/dashboard" class="flex flex-col items-center p-2 text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-slate-700 rounded-lg flex-1 mx-1 text-center"><i class="fas fa-chart-pie mb-1"></i><span class="text-[10px]">Dashboard</span></a>
-                <a href="/attendance" class="flex flex-col items-center p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 font-medium flex-1 mx-1 text-center"><i class="fas fa-clock mb-1"></i><span class="text-[10px]">Attendance</span></a>
-                <a href="/leaves" class="flex flex-col items-center p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 font-medium flex-1 mx-1 text-center"><i class="fas fa-calendar-alt mb-1"></i><span class="text-[10px]">Leaves</span></a>
+                <a href="/dashboard" class="flex flex-col items-center p-2 text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-slate-700 rounded-lg flex-1 mx-1 text-center">
+                    <i class="fas fa-chart-pie mb-1"></i><span class="text-[10px]">Dashboard</span>
+                </a>
+                <a href="/attendance" class="flex flex-col items-center p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 font-medium flex-1 mx-1 text-center">
+                    <i class="fas fa-clock mb-1"></i><span class="text-[10px]">Attendance</span>
+                </a>
+                <a href="/leaves" class="flex flex-col items-center p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 font-medium flex-1 mx-1 text-center">
+                    <i class="fas fa-calendar-alt mb-1"></i><span class="text-[10px]">Leaves</span>
+                </a>
             </nav>
         </div>
     </header>
 
+    <!-- Main Content -->
     <main class="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 relative z-10">
+        
         <!-- KPI Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
              <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-md p-6 rounded-[2rem] shadow-sm hover:shadow-xl border border-slate-100 dark:border-slate-700/50 flex items-center relative overflow-hidden group transition-all">
                  <div class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-blue-400 to-blue-600 transform origin-bottom scale-y-0 group-hover:scale-y-100 transition-transform duration-300"></div>
-                 <div class="bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 dark:from-blue-500/20 dark:text-blue-400 rounded-2xl p-5 mr-6 group-hover:scale-110 transition-transform shadow-inner"><i class="fas fa-users text-3xl"></i></div>
+                 <div class="bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 dark:from-blue-500/20 dark:text-blue-400 rounded-2xl p-5 mr-6 group-hover:scale-110 transition-transform shadow-inner">
+                     <i class="fas fa-users text-3xl"></i>
+                 </div>
                  <div>
                      <h3 class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">Total Employees</h3>
                      <p id="total-employees" class="text-4xl font-extrabold text-slate-900 dark:text-white">...</p>
@@ -155,7 +234,9 @@
              </div>
              <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-md p-6 rounded-[2rem] shadow-sm hover:shadow-xl border border-slate-100 dark:border-slate-700/50 flex items-center relative overflow-hidden group transition-all">
                 <div class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-amber-400 to-amber-600 transform origin-bottom scale-y-0 group-hover:scale-y-100 transition-transform duration-300"></div>
-                <div class="bg-gradient-to-br from-amber-50 to-amber-100 text-amber-500 dark:from-amber-500/20 dark:text-amber-400 rounded-2xl p-5 mr-6 group-hover:scale-110 transition-transform shadow-inner"><i class="fas fa-clock text-3xl"></i></div>
+                <div class="bg-gradient-to-br from-amber-50 to-amber-100 text-amber-500 dark:from-amber-500/20 dark:text-amber-400 rounded-2xl p-5 mr-6 group-hover:scale-110 transition-transform shadow-inner">
+                    <i class="fas fa-clock text-3xl"></i>
+                </div>
                 <div>
                     <h3 class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">Pending Leaves</h3>
                     <p id="pending-leaves" class="text-4xl font-extrabold text-slate-900 dark:text-white">...</p>
@@ -170,11 +251,15 @@
                     <h2 class="text-lg font-bold text-slate-800 dark:text-white">7-Day Attendance Trend</h2>
                     <span class="text-[11px] font-bold px-3 py-1 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-full uppercase tracking-wider">Weekly</span>
                 </div>
-                <div class="relative flex-1 w-full min-h-[250px] rounded-xl p-2"><canvas id="attendanceChart"></canvas></div>
+                <div class="relative flex-1 w-full min-h-[250px] rounded-xl p-2">
+                    <canvas id="attendanceChart"></canvas>
+                </div>
             </div>
             <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-md p-6 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-700/50 flex flex-col">
                 <h2 class="text-lg font-bold mb-6 text-slate-800 dark:text-white">Leave Requests</h2>
-                <div class="relative flex-1 w-full flex justify-center items-center min-h-[250px]"><canvas id="leavesChart"></canvas></div>
+                <div class="relative flex-1 w-full flex justify-center items-center min-h-[250px]">
+                    <canvas id="leavesChart"></canvas>
+                </div>
             </div>
         </div>
 
@@ -182,15 +267,24 @@
         <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-md rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-700/50 mb-8 overflow-hidden flex flex-col relative">
             <div class="p-6 md:p-8 border-b border-slate-100 dark:border-slate-700/50 flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-50/30 dark:bg-slate-800/30">
                 <h2 class="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400"><i class="fas fa-address-book text-sm"></i></div> Employee Directory
+                    <div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                        <i class="fas fa-address-book text-sm"></i>
+                    </div> 
+                    Employee Directory
                 </h2>
+                
                 <div class="relative flex-1 max-w-md w-full md:mx-4">
                     <i class="fas fa-search text-slate-400 absolute left-4 top-1/2 transform -translate-y-1/2"></i>
                     <input type="text" id="employeeSearch" onkeyup="filterEmployees()" class="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-xl bg-white shadow-sm focus:ring-2 focus:ring-blue-500 dark:bg-slate-900/50 dark:border-slate-600 dark:text-white outline-none font-medium" placeholder="Search by name or email...">
                 </div>
+                
                 <div class="flex space-x-3 w-full md:w-auto">
-                    <button onclick="openManualModal()" class="flex-1 md:flex-none bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 py-3 px-4 rounded-xl text-sm font-bold dark:bg-slate-800 dark:border-slate-600 dark:text-white shadow-sm flex items-center justify-center transition-all"><i class="fas fa-pen-alt mr-2 opacity-70"></i>Manual Entry</button>
-                    <button onclick="openAddEmployeeModal()" class="flex-1 md:flex-none bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-3 px-5 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 flex items-center justify-center transition-all"><i class="fas fa-plus mr-2"></i> Add Employee</button>
+                    <button onclick="openManualModal()" class="flex-1 md:flex-none bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 py-3 px-4 rounded-xl text-sm font-bold dark:bg-slate-800 dark:border-slate-600 dark:text-white shadow-sm flex items-center justify-center transition-all">
+                        <i class="fas fa-pen-alt mr-2 opacity-70"></i>Manual Entry
+                    </button>
+                    <button onclick="openAddEmployeeModal()" class="flex-1 md:flex-none bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-3 px-5 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 flex items-center justify-center transition-all">
+                        <i class="fas fa-plus mr-2"></i> Add Employee
+                    </button>
                 </div>
             </div>
             
@@ -205,17 +299,19 @@
                             <th class="py-5 px-6 text-right text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="users-table" class="divide-y divide-slate-100 dark:divide-slate-700/50"></tbody>
+                    <tbody id="users-table" class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                        <!-- Rows dynamically populated by JS -->
+                    </tbody>
                 </table>
             </div>
         </div>
     </main>
 
     <!-- ========================================================================= -->
-    <!-- 🚀 MODALS (PLACED STRICTLY AT THE END OF BODY, OUTSIDE ALL CONTAINERS) 🚀 -->
+    <!-- 🚀 MODALS (ALL PLACED AT THE END OF BODY) 🚀 -->
     <!-- ========================================================================= -->
 
-    <!-- VIEW PROFILE MODAL -->
+    <!-- 1. VIEW PROFILE MODAL -->
     <div id="view-employee-modal" class="super-modal">
         <div class="super-modal-content max-w-3xl">
             <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-gradient-to-r from-blue-50 to-white dark:from-slate-800 dark:to-slate-800 shrink-0">
@@ -223,15 +319,22 @@
                     <div class="h-12 w-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-extrabold text-xl shadow-md" id="view-avatar">A</div>
                     <div>
                         <h3 id="view-title" class="text-xl font-extrabold text-slate-800 dark:text-white tracking-tight">Employee Profile</h3>
-                        <div class="flex items-center gap-2 mt-0.5"><span class="inline-block w-2 h-2 rounded-full bg-green-500"></span><p id="view-subtitle" class="text-xs text-slate-500 font-bold uppercase tracking-wider">ID: #0000</p></div>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span class="inline-block w-2 h-2 rounded-full bg-green-500"></span>
+                            <p id="view-subtitle" class="text-xs text-slate-500 font-bold uppercase tracking-wider">ID: #0000</p>
+                        </div>
                     </div>
                 </div>
-                <button type="button" onclick="closeViewModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 dark:hover:bg-red-500/20 transition-colors"><i class="fas fa-times"></i></button>
+                <button type="button" onclick="closeViewModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 dark:hover:bg-red-500/20 transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
             
             <div class="p-6 overflow-y-auto flex-1 space-y-6 bg-slate-50/30 dark:bg-slate-900/20">
                 <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
-                    <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4"><i class="fas fa-user mr-2"></i>Personal Information</h4>
+                    <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4">
+                        <i class="fas fa-user mr-2"></i>Personal Information
+                    </h4>
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Full Name</p><p class="font-semibold text-sm dark:text-white" id="v-name">-</p></div>
                         <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Father's Name</p><p class="font-semibold text-sm dark:text-white" id="v-father">-</p></div>
@@ -280,67 +383,194 @@
         </div>
     </div>
 
-    <!-- ADD/EDIT EMPLOYEE MODAL -->
+    <!-- 2. ADD/EDIT EMPLOYEE MODAL -->
     <div id="employee-modal" class="super-modal">
         <div class="super-modal-content max-w-4xl">
             <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-gradient-to-r from-blue-50 to-white dark:from-slate-800 dark:to-slate-800 shrink-0">
-                <h3 id="modal-title" class="text-xl font-extrabold text-slate-800 dark:text-white tracking-tight flex items-center gap-2"><i class="fas fa-user-plus text-blue-500"></i> Add New Employee</h3>
-                <button type="button" onclick="closeAddEmployeeModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 dark:hover:bg-red-500/20 transition-colors"><i class="fas fa-times"></i></button>
+                <h3 id="modal-title" class="text-xl font-extrabold text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
+                    <i class="fas fa-user-plus text-blue-500"></i> Add New Employee
+                </h3>
+                <button type="button" onclick="closeAddEmployeeModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 dark:hover:bg-red-500/20 transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
             
             <form id="employee-form" onsubmit="submitEmployeeForm(event)" class="flex flex-col flex-1 overflow-hidden">
                 <input type="hidden" id="userId">
                 <div class="p-6 overflow-y-auto flex-1 space-y-6 bg-slate-50/30 dark:bg-slate-900/20">
+                    
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                         <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700 pb-2"><i class="fas fa-user-circle mr-2"></i>1. Personal Info</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Full Name *</label><input id="fullName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" required /></div>
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Father's Name</label><input id="fatherName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" /></div>
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Date of Birth</label><input id="dob" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="date" /></div>
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Gender</label><select id="gender" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Full Name *</label>
+                                <input id="fullName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" required />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Father's Name</label>
+                                <input id="fatherName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Date of Birth</label>
+                                <input id="dob" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="date" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Gender</label>
+                                <select id="gender" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Select</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
+
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                         <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700 pb-2"><i class="fas fa-address-book mr-2"></i>2. Contact Details</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Email Address *</label><input id="email" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="email" required /></div>
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Phone Number</label><input id="phone" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="tel" /></div>
-                            <div class="md:col-span-2"><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Full Address</label><textarea id="address" rows="2" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea></div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Email Address *</label>
+                                <input id="email" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="email" required />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Phone Number</label>
+                                <input id="phone" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="tel" />
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Full Address</label>
+                                <textarea id="address" rows="2" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                            </div>
                         </div>
                     </div>
+
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                         <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700 pb-2"><i class="fas fa-briefcase mr-2"></i>3. Job Details</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Role</label><input id="designation" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" /></div>
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Department</label><select id="department" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select Dept</option><option value="IT">IT & Tech</option><option value="HR">HR & Admin</option><option value="Sales">Sales & Marketing</option><option value="Operations">Operations</option></select></div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Role</label>
+                                <input id="designation" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Department</label>
+                                <select id="department" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Select Dept</option>
+                                    <option value="IT">IT & Tech</option>
+                                    <option value="HR">HR & Admin</option>
+                                    <option value="Sales">Sales & Marketing</option>
+                                    <option value="Operations">Operations</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
+
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                         <h4 class="text-xs font-extrabold text-red-500 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700 pb-2"><i class="fas fa-heartbeat mr-2"></i>4. Emergency Contact</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Contact Name</label><input id="emergencyName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" /></div>
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Emergency Phone</label><input id="emergencyPhone" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="tel" /></div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Contact Name</label>
+                                <input id="emergencyName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Emergency Phone</label>
+                                <input id="emergencyPhone" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="tel" />
+                            </div>
                         </div>
                     </div>
+
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                         <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700 pb-2"><i class="fas fa-id-card mr-2"></i>5. Identity / KYC</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Aadhaar Number</label><input id="aadhaar" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" /></div>
-                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">PAN Number</label><input id="pan" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" /></div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Aadhaar Number</label>
+                                <input id="aadhaar" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">PAN Number</label>
+                                <input id="pan" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" />
+                            </div>
                         </div>
                     </div>
-                    <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3.5 rounded-xl font-bold shadow-md hover:from-blue-700 hover:to-indigo-700 transition-all transform hover:scale-[1.02]">Save Entry</button>
+                </div>
+
+                <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0 flex justify-end gap-3 z-10">
+                    <button type="button" onclick="closeAddEmployeeModal()" class="px-6 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-bold hover:bg-slate-200 dark:bg-slate-700 dark:border-slate-600 dark:text-white transition-all">Cancel</button>
+                    <button type="submit" id="save-employee-btn" class="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-md flex items-center transition-all"><i class="fas fa-check-circle mr-2"></i> Save Profile</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- 🚀 GEOFENCE SETUP MODAL 🚀 -->
+    <!-- 3. MANUAL ATTENDANCE MODAL -->
+    <div id="manual-attendance-modal" class="super-modal">
+        <div class="super-modal-content max-w-md">
+            <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 z-10 shrink-0">
+                <h3 class="text-xl font-extrabold dark:text-white flex items-center gap-2"><i class="fas fa-pen-alt text-blue-500"></i> Manual Entry</h3>
+                <button type="button" onclick="closeManualModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <form id="manual-attendance-form" onsubmit="submitManualForm(event)" class="flex flex-col flex-1 overflow-hidden">
+                <div class="p-6 space-y-4 bg-slate-50/30 dark:bg-slate-900/20">
+                    <input type="text" name="employeeName" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" placeholder="Employee Name" required>
+                    <input type="email" name="employeeEmail" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" placeholder="Email Address" required>
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="date" id="manualDate" name="date" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" required>
+                        <input type="time" name="time" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" required>
+                    </div>
+                    <select name="type" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                        <option value="Check-in">📥 Check-in</option>
+                        <option value="Check-out">📤 Check-out</option>
+                    </select>
+                    <textarea name="reason" rows="2" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 resize-none font-medium" placeholder="Reason for manual entry..." required></textarea>
+                </div>
+                <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0">
+                    <button type="submit" id="submitBtn" class="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 shadow-md transition-all">Save Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. BROADCAST MODAL -->
+    <div id="broadcast-modal" class="super-modal">
+        <div class="super-modal-content max-w-md">
+            <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800 shrink-0">
+                <h3 class="text-xl font-extrabold dark:text-white flex items-center gap-2">
+                    <i class="fas fa-bullhorn text-indigo-500"></i> Send Broadcast
+                </h3>
+                <button type="button" onclick="closeBroadcastModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="broadcast-form" onsubmit="submitBroadcastForm(event)" class="flex flex-col flex-1 overflow-hidden">
+                <div class="p-6 space-y-4 bg-slate-50/30 dark:bg-slate-900/20">
+                    <div class="bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 p-4 rounded-xl text-sm font-medium border border-indigo-200 dark:border-indigo-800/50">
+                        <i class="fas fa-info-circle mr-2"></i>This message will pop up on all employees' mobile screens immediately.
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Announcement Message</label>
+                        <textarea id="broadcastMsg" rows="4" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500 font-medium shadow-sm resize-none" placeholder="e.g. Work from home tomorrow due to heavy rain..." required></textarea>
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0">
+                    <button type="submit" id="save-broadcast-btn" class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3.5 rounded-xl font-bold hover:from-indigo-600 hover:to-purple-700 shadow-md transition-all transform hover:scale-[1.02]">
+                        <i class="fas fa-paper-plane mr-2"></i> Broadcast Message
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. GEOFENCE SETUP MODAL -->
     <div id="geofence-modal" class="super-modal">
         <div class="super-modal-content max-w-md">
             <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800 shrink-0">
-                <h3 class="text-xl font-extrabold dark:text-white flex items-center gap-2"><i class="fas fa-map-marked-alt text-blue-500"></i> Geofence Setup</h3>
-                <button type="button" onclick="closeGeofenceModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors"><i class="fas fa-times"></i></button>
+                <h3 class="text-xl font-extrabold dark:text-white flex items-center gap-2">
+                    <i class="fas fa-map-marked-alt text-blue-500"></i> Geofence Setup
+                </h3>
+                <button type="button" onclick="closeGeofenceModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
             
             <form id="geofence-form" onsubmit="submitGeofenceForm(event)" class="flex flex-col flex-1 overflow-hidden">
@@ -362,14 +592,16 @@
                     </div>
                 </div>
                 <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0">
-                    <button type="submit" id="save-geo-btn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3.5 rounded-xl font-bold hover:from-blue-700 hover:to-indigo-700 shadow-md transition-all transform hover:scale-[1.02]">Save Settings</button>
+                    <button type="submit" id="save-geo-btn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3.5 rounded-xl font-bold hover:from-blue-700 hover:to-indigo-700 shadow-md transition-all transform hover:scale-[1.02]">
+                        Save Settings
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- ===================================== -->
-    <!-- JAVASCRIPT LOGIC                      -->
+    <!-- JAVASCRIPT LOGIC (Fully Expanded)     -->
     <!-- ===================================== -->
     <script>
         const API_BASE_URL = '/api/admin';
@@ -377,25 +609,46 @@
         let leavesChartInstance = null;
         let allEmployeesList = []; 
 
-        // --- NEW TOP BAR LOGIC ---
+        // --- GLOBAL ERROR CATCHER ---
+        window.onerror = function(message, source, lineno, colno, error) {
+            const logger = document.getElementById('debug-logger');
+            if(logger) {
+                logger.classList.remove('hidden');
+                logger.innerHTML += `[JS Crash] Line ${lineno}: ${message}<br>`;
+            }
+        };
+
+        // --- TOP BAR & DROPDOWN LOGIC ---
         function toggleProfileDropdown(e) {
             e.stopPropagation();
             const dropdown = document.getElementById('profile-dropdown');
             if(dropdown.classList.contains('hidden')) {
                 dropdown.classList.remove('hidden');
-                setTimeout(() => { dropdown.classList.remove('opacity-0', 'scale-95'); dropdown.classList.add('opacity-100', 'scale-100'); }, 10);
+                setTimeout(() => { 
+                    dropdown.classList.remove('opacity-0', 'scale-95'); 
+                    dropdown.classList.add('opacity-100', 'scale-100'); 
+                }, 10);
             } else {
-                dropdown.classList.remove('opacity-100', 'scale-100'); dropdown.classList.add('opacity-0', 'scale-95');
-                setTimeout(() => { dropdown.classList.add('hidden'); }, 200);
+                dropdown.classList.remove('opacity-100', 'scale-100'); 
+                dropdown.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => { 
+                    dropdown.classList.add('hidden'); 
+                }, 200);
             }
         }
+
         document.addEventListener('click', (e) => {
             const dropdown = document.getElementById('profile-dropdown');
             if (dropdown && !dropdown.classList.contains('hidden') && !e.target.closest('#profile-menu')) {
-                dropdown.classList.remove('opacity-100', 'scale-100'); dropdown.classList.add('opacity-0', 'scale-95');
-                setTimeout(() => { dropdown.classList.add('hidden'); }, 200);
+                dropdown.classList.remove('opacity-100', 'scale-100'); 
+                dropdown.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => { 
+                    dropdown.classList.add('hidden'); 
+                }, 200);
             }
         });
+
+        // --- LIVE CLOCK ---
         function updateLiveClock() {
             const clockEl = document.getElementById('live-clock');
             if (clockEl) {
@@ -406,21 +659,50 @@
         setInterval(updateLiveClock, 1000);
         updateLiveClock();
 
+        // --- UI UTILITIES (TOAST) ---
         function showToast(title, message, type = 'success') {
             const container = document.getElementById('toast-container');
             if (!container) return;
+            
             const toast = document.createElement('div');
             const bgClass = type === 'success' ? 'border-green-500' : 'border-red-500';
             const iconClass = type === 'success' ? 'fas fa-check-circle text-green-500' : 'fas fa-exclamation-circle text-red-500';
+            
             toast.className = `pointer-events-auto flex items-start p-4 bg-white dark:bg-slate-800 border-l-4 ${bgClass} shadow-2xl rounded-xl transition-all duration-500 transform translate-x-full opacity-0 relative w-full`;
-            toast.innerHTML = `<div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg mt-0.5"><i class="${iconClass} text-xl"></i></div><div class="ml-3 pr-6 text-sm font-normal w-full"><span class="mb-1 text-sm font-bold text-slate-900 dark:text-slate-100 block">${title}</span><div class="text-slate-600 dark:text-slate-400 text-xs">${message}</div></div><button type="button" class="absolute top-4 right-2 text-slate-400 hover:text-slate-900" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>`;
+            toast.innerHTML = `
+                <div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg mt-0.5">
+                    <i class="${iconClass} text-xl"></i>
+                </div>
+                <div class="ml-3 pr-6 text-sm font-normal w-full">
+                    <span class="mb-1 text-sm font-bold text-slate-900 dark:text-slate-100 block">${title}</span>
+                    <div class="text-slate-600 dark:text-slate-400 text-xs">${message}</div>
+                </div>
+                <button type="button" class="absolute top-4 right-2 text-slate-400 hover:text-slate-900" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
             container.appendChild(toast);
+            
+            // Trigger animation
             void toast.offsetWidth; 
-            setTimeout(() => { toast.classList.remove('translate-x-full', 'opacity-0'); toast.classList.add('translate-x-0', 'opacity-100'); }, 10);
-            setTimeout(() => { toast.classList.remove('translate-x-0', 'opacity-100'); toast.classList.add('translate-x-full', 'opacity-0'); setTimeout(() => toast.remove(), 500); }, 5000);
+            setTimeout(() => { 
+                toast.classList.remove('translate-x-full', 'opacity-0'); 
+                toast.classList.add('translate-x-0', 'opacity-100'); 
+            }, 10);
+            
+            // Auto remove
+            setTimeout(() => { 
+                toast.classList.remove('translate-x-0', 'opacity-100'); 
+                toast.classList.add('translate-x-full', 'opacity-0'); 
+                setTimeout(() => toast.remove(), 500); 
+            }, 5000);
         }
 
-        function logoutAdmin() { sessionStorage.removeItem('adminToken'); window.location.href = '/admin_login.html'; }
+        function logoutAdmin() { 
+            sessionStorage.removeItem('adminToken'); 
+            window.location.href = '/admin_login.html'; 
+        }
 
         function toggleTheme() {
             document.documentElement.classList.toggle('dark');
@@ -429,23 +711,38 @@
             if(attendanceChartInstance) loadChartsData();
         }
 
-        // Modal Triggers
+        // --- MODAL CONTROLS ---
         function openAddEmployeeModal() {
             document.getElementById('employee-form').reset(); 
             document.getElementById('modal-title').innerHTML = '<i class="fas fa-user-plus text-blue-500"></i> Add New Employee';
             document.getElementById('userId').value = '';
             document.getElementById('employee-modal').classList.add('active');
         }
-        function closeAddEmployeeModal() { document.getElementById('employee-modal').classList.remove('active'); }
-        function closeViewModal() { document.getElementById('view-employee-modal').classList.remove('active'); }
+        function closeAddEmployeeModal() { 
+            document.getElementById('employee-modal').classList.remove('active'); 
+        }
+        
+        function closeViewModal() { 
+            document.getElementById('view-employee-modal').classList.remove('active'); 
+        }
+        
         function openManualModal() {
             document.getElementById('manual-attendance-form').reset();
             document.getElementById('manualDate').value = new Date().toISOString().split('T');
             document.getElementById('manual-attendance-modal').classList.add('active');
         }
-        function closeManualModal() { document.getElementById('manual-attendance-modal').classList.remove('active'); }
+        function closeManualModal() { 
+            document.getElementById('manual-attendance-modal').classList.remove('active'); 
+        }
 
-        // --- GEOFENCE MODAL LOGIC ---
+        function openBroadcastModal() {
+            document.getElementById('broadcastMsg').value = '';
+            document.getElementById('broadcast-modal').classList.add('active');
+        }
+        function closeBroadcastModal() {
+            document.getElementById('broadcast-modal').classList.remove('active');
+        }
+
         async function openGeofenceModal() {
             document.getElementById('geofence-modal').classList.add('active');
             try {
@@ -457,14 +754,165 @@
                     document.getElementById('geoRadius').value = data.radius_meters || '50';
                 }
             } catch(e) {
-                showToast('Error', 'Failed to fetch current settings', 'error');
+                showToast('Error', 'Failed to fetch current geofence settings', 'error');
             }
         }
-
         function closeGeofenceModal() {
             document.getElementById('geofence-modal').classList.remove('active');
         }
 
+        // --- SEARCH FUNCTION ---
+        function filterEmployees() {
+            const input = document.getElementById("employeeSearch").value.toLowerCase();
+            const rows = document.querySelectorAll("#users-table tr");
+            rows.forEach(row => { 
+                row.style.display = row.innerText.toLowerCase().includes(input) ? "" : "none"; 
+            });
+        }
+
+        // --- DATA NORMALIZER ---
+        function normalizeData(data, key) {
+            if (!data) return [];
+            if (Array.isArray(data)) return data.flat(Infinity).filter(Boolean);
+            if (data[key] && Array.isArray(data[key])) return data[key].flat(Infinity).filter(Boolean);
+            return [];
+        }
+
+        // --- REFRESH DASHBOARD ---
+        async function refreshDashboard(showToastMsg = false) {
+            const syncIcon = document.getElementById('sync-icon');
+            if (syncIcon) syncIcon.classList.add('fa-spin');
+            
+            await Promise.all([ fetchUsers(), loadChartsData() ]);
+            
+            if (syncIcon) syncIcon.classList.remove('fa-spin');
+            if (showToastMsg) showToast('Refreshed', 'Dashboard data is up to date.', 'success');
+        }
+
+        window.manualRefresh = function() { 
+            refreshDashboard(true); 
+        };
+
+        // --- INIT SCRIPT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!sessionStorage.getItem('adminToken')) { 
+                window.location.href = '/admin_login.html'; 
+                return; 
+            }
+            if (document.documentElement.classList.contains('dark')) {
+                document.getElementById('theme-icon').className = 'fas fa-sun text-yellow-400';
+            }
+            refreshDashboard(false); 
+            setInterval(() => refreshDashboard(false), 30000); 
+        });
+
+        // --- FORM SUBMISSIONS ---
+
+        // 1. Submit Employee Form
+        window.submitEmployeeForm = async function(e) {
+            e.preventDefault();
+            
+            const userId = document.getElementById('userId').value;
+            const isEditing = userId !== '';
+            
+            const body = {
+                fullName: document.getElementById('fullName').value, 
+                fatherName: document.getElementById('fatherName').value, 
+                dob: document.getElementById('dob').value, 
+                gender: document.getElementById('gender').value, 
+                email: document.getElementById('email').value, 
+                phone: document.getElementById('phone').value, 
+                address: document.getElementById('address').value, 
+                designation: document.getElementById('designation').value, 
+                department: document.getElementById('department').value, 
+                emergencyName: document.getElementById('emergencyName').value, 
+                emergencyPhone: document.getElementById('emergencyPhone').value, 
+                aadhaar: document.getElementById('aadhaar').value, 
+                pan: document.getElementById('pan').value
+            };
+            
+            if (!body.fullName || !body.email) {
+                return showToast('Warning', 'Name and Email are mandatory.', 'error');
+            }
+            
+            const saveBtn = document.getElementById('save-employee-btn'); 
+            const originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Processing...'; 
+            saveBtn.disabled = true;
+
+            try {
+                const url = isEditing ? `${API_BASE_URL}/users/${userId}` : `${API_BASE_URL}/users`;
+                const method = isEditing ? 'PUT' : 'POST';
+
+                const res = await fetch(url, { 
+                    method: method, 
+                    headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify(body) 
+                });
+                
+                const responseText = await res.text();
+                
+                saveBtn.innerHTML = originalText; 
+                saveBtn.disabled = false;
+                
+                if (res.ok) { 
+                    closeAddEmployeeModal(); 
+                    refreshDashboard(); 
+                    if (isEditing) {
+                        showToast('Update Successful', 'Employee profile updated successfully!', 'success');
+                    } else {
+                        showToast('Employee Created!', 'Welcome Email and App link has been sent.', 'success');
+                    }
+                } else {
+                    let errorMsg = 'Server rejected the request.';
+                    try { 
+                        errorMsg = JSON.parse(responseText).error || errorMsg; 
+                    } catch(parseErr) { 
+                        errorMsg = responseText; 
+                    }
+                    showToast('Backend Error', errorMsg, 'error');
+                }
+            } catch(err) { 
+                saveBtn.innerHTML = originalText; 
+                saveBtn.disabled = false; 
+                showToast('Network Error', err.message, 'error'); 
+            }
+        };
+
+        // 2. Submit Manual Attendance
+        window.submitManualForm = async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn'); 
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...'; 
+            btn.disabled = true;
+
+            const data = Object.fromEntries(new FormData(e.target).entries());
+            
+            try {
+                const res = await fetch(`${API_BASE_URL}/manual-attendance`, { 
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify(data) 
+                });
+                
+                if(res.ok) { 
+                    closeManualModal(); 
+                    refreshDashboard(); 
+                    showToast('Success', 'Manual attendance logged successfully!', 'success'); 
+                } else { 
+                    const errorJson = await res.json();
+                    showToast('Error', errorJson.error || 'Error recording attendance', 'error'); 
+                }
+            } catch(err) { 
+                showToast('Network Error', 'Failed to record manual attendance.', 'error'); 
+            } finally { 
+                btn.innerHTML = originalText; 
+                btn.disabled = false; 
+            }
+        };
+
+        // 3. Submit Geofence Settings
         window.submitGeofenceForm = async function(e) {
             e.preventDefault();
             const btn = document.getElementById('save-geo-btn');
@@ -480,8 +928,11 @@
 
             try {
                 const res = await fetch(`${API_BASE_URL}/geofence`, {
-                    method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+                    method: 'PUT', 
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify(payload)
                 });
+                
                 if(res.ok) {
                     showToast('Success', 'Geofence settings updated!', 'success');
                     closeGeofenceModal();
@@ -492,95 +943,74 @@
             } catch(err) {
                 showToast('Network Error', 'Cannot connect to server.', 'error');
             } finally {
-                btn.innerHTML = originalText; btn.disabled = false;
+                btn.innerHTML = originalText; 
+                btn.disabled = false;
             }
         };
 
-        function filterEmployees() {
-            const input = document.getElementById("employeeSearch").value.toLowerCase();
-            const rows = document.querySelectorAll("#users-table tr");
-            rows.forEach(row => { row.style.display = row.innerText.toLowerCase().includes(input) ? "" : "none"; });
-        }
-
-        function normalizeData(data, key) {
-            if (!data) return [];
-            if (Array.isArray(data)) return data.flat(Infinity).filter(Boolean);
-            if (data[key] && Array.isArray(data[key])) return data[key].flat(Infinity).filter(Boolean);
-            return [];
-        }
-
-        async function refreshDashboard(showToastMsg = false) {
-            const syncIcon = document.getElementById('sync-icon');
-            if (syncIcon) syncIcon.classList.add('fa-spin');
-            await Promise.all([ fetchUsers(), loadChartsData() ]);
-            if (syncIcon) syncIcon.classList.remove('fa-spin');
-            if (showToastMsg) showToast('Refreshed', 'Dashboard data is up to date.', 'success');
-        }
-
-        window.manualRefresh = function() { refreshDashboard(true); };
-
-        document.addEventListener('DOMContentLoaded', () => {
-            if (!sessionStorage.getItem('adminToken')) { window.location.href = '/admin_login.html'; return; }
-            if (document.documentElement.classList.contains('dark')) document.getElementById('theme-icon').className = 'fas fa-sun text-yellow-400';
-            refreshDashboard(false); setInterval(() => refreshDashboard(false), 30000); 
-        });
-
-        window.submitEmployeeForm = async function(e) {
+        // 4. Submit Broadcast Announcement
+        window.submitBroadcastForm = async function(e) {
             e.preventDefault();
-            const userId = document.getElementById('userId').value;
-            const isEditing = userId !== '';
-            const body = {
-                fullName: document.getElementById('fullName').value, fatherName: document.getElementById('fatherName').value, dob: document.getElementById('dob').value, gender: document.getElementById('gender').value, email: document.getElementById('email').value, phone: document.getElementById('phone').value, address: document.getElementById('address').value, designation: document.getElementById('designation').value, department: document.getElementById('department').value, emergencyName: document.getElementById('emergencyName').value, emergencyPhone: document.getElementById('emergencyPhone').value, aadhaar: document.getElementById('aadhaar').value, pan: document.getElementById('pan').value
-            };
-            if (!body.fullName || !body.email) return showToast('Warning', 'Name and Email are mandatory.', 'error');
-            const saveBtn = document.getElementById('save-employee-btn'); const originalText = saveBtn.innerHTML;
-            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Processing...'; saveBtn.disabled = true;
+            const btn = document.getElementById('save-broadcast-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Sending...'; 
+            btn.disabled = true;
 
             try {
-                const res = await fetch(isEditing ? `${API_BASE_URL}/users/${userId}` : `${API_BASE_URL}/users`, { method: isEditing ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-                const responseText = await res.text();
-                saveBtn.innerHTML = originalText; saveBtn.disabled = false;
-                if (res.ok) { 
-                    closeAddEmployeeModal(); refreshDashboard(); 
-                    showToast(isEditing ? 'Update Successful' : 'Employee Created!', isEditing ? 'Employee profile updated successfully!' : 'Welcome Email and App link has been sent.', 'success');
+                const res = await fetch(`${API_BASE_URL}/broadcast`, {
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify({ message: document.getElementById('broadcastMsg').value })
+                });
+                
+                if(res.ok) {
+                    closeBroadcastModal(); // Pura modal pehle band karein
+                    setTimeout(() => {
+                        showToast('Success', 'Announcement Broadcasted to all employees!', 'success');
+                    }, 200); // Fir toast show karein taaki ekdum upar dikhe
                 } else {
-                    let errorMsg = 'Server rejected the request.';
-                    try { errorMsg = JSON.parse(responseText).error || errorMsg; } catch(parseErr) { errorMsg = responseText; }
-                    showToast('Backend Error', errorMsg, 'error');
+                    showToast('Error', 'Failed to send broadcast', 'error');
                 }
-            } catch(err) { saveBtn.innerHTML = originalText; saveBtn.disabled = false; showToast('Network Error', err.message, 'error'); }
+            } catch(err) { 
+                showToast('Network Error', 'Cannot connect to server.', 'error'); 
+            } finally { 
+                btn.innerHTML = originalText; 
+                btn.disabled = false; 
+            }
         };
 
-        window.submitManualForm = async function(e) {
-            e.preventDefault();
-            const btn = document.getElementById('submitBtn'); const originalText = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...'; btn.disabled = true;
-
-            const data = Object.fromEntries(new FormData(e.target).entries());
-            try {
-                const res = await fetch(`${API_BASE_URL}/manual-attendance`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
-                if(res.ok) { closeManualModal(); refreshDashboard(); showToast('Success', 'Manual attendance logged successfully!', 'success'); } 
-                else { showToast('Error', (await res.json()).error || 'Error recording attendance', 'error'); }
-            } catch(err) { showToast('Network Error', 'Failed to record manual attendance.', 'error'); }
-            finally { btn.innerHTML = originalText; btn.disabled = false; }
-        };
-
+        // --- FETCH USERS ---
         async function fetchUsers() {
             try {
                 const res = await fetch(`${API_BASE_URL}/users`);
                 if (!res.ok) throw new Error("API responded with status " + res.status);
+                
                 const data = await res.json();
                 allEmployeesList = normalizeData(data, 'users'); 
+                
                 document.getElementById('total-employees').textContent = allEmployeesList.length;
+                
                 if(allEmployeesList.length === 0) {
-                    document.getElementById('users-table').innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-500 font-medium">No employees found. Add one to get started.</td></tr>`; return;
+                    document.getElementById('users-table').innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-500 font-medium">No employees found. Add one to get started.</td></tr>`; 
+                    return;
                 }
 
                 document.getElementById('users-table').innerHTML = allEmployeesList.map((user, index) => {
                     const empId = String(user.user_id || '0').padStart(4, '0');
                     const initial = String(user.full_name || 'U').charAt(0).toUpperCase();
-                    let dateFormatted = ''; try { if(user.dob) dateFormatted = new Date(user.dob).toISOString().split('T'); } catch(e) {}
-                    const safeName = (user.full_name||'').replace(/'/g, "\\'"); const safeFather = (user.father_name||'').replace(/'/g, "\\'"); const safeEmail = (user.email||'').replace(/'/g, "\\'"); const safePhone = (user.phone||'').replace(/'/g, "\\'"); const safeAddress = (user.address||'').replace(/'/g, "\\'");
+                    
+                    let dateFormatted = ''; 
+                    try { 
+                        if(user.dob) {
+                            dateFormatted = new Date(user.dob).toISOString().split('T'); 
+                        }
+                    } catch(e) {}
+                    
+                    const safeName = (user.full_name||'').replace(/'/g, "\\'"); 
+                    const safeFather = (user.father_name||'').replace(/'/g, "\\'"); 
+                    const safeEmail = (user.email||'').replace(/'/g, "\\'"); 
+                    const safePhone = (user.phone||'').replace(/'/g, "\\'"); 
+                    const safeAddress = (user.address||'').replace(/'/g, "\\'");
 
                     return `
                     <tr class="hover:bg-blue-50/40 dark:hover:bg-slate-700/40 transition-colors group border-b border-slate-50 dark:border-slate-700">
@@ -596,7 +1026,9 @@
                         </td>
                         <td class="py-4 px-6">
                             <div class="text-sm font-bold text-slate-700 dark:text-slate-200">${user.designation || '-'}</div>
-                            <div class="text-xs font-bold text-slate-500 mt-1"><span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-700/60 rounded-md border border-slate-200 dark:border-slate-600">${user.department || 'Unassigned'}</span></div>
+                            <div class="text-xs font-bold text-slate-500 mt-1">
+                                <span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-700/60 rounded-md border border-slate-200 dark:border-slate-600">${user.department || 'Unassigned'}</span>
+                            </div>
                         </td>
                         <td class="py-4 px-6">
                             <div class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2"><i class="fas fa-phone-alt text-slate-400 text-xs"></i> ${user.phone || '-'}</div>
@@ -615,28 +1047,67 @@
                         </td>
                     </tr>`;
                 }).join('');
-            } catch (e) { document.getElementById('users-table').innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-500 font-bold">Error Loading Users: ${e.message}</td></tr>`; }
+                
+            } catch (e) { 
+                document.getElementById('users-table').innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-500 font-bold">Error Loading Users: ${e.message}</td></tr>`; 
+            }
         }
 
+        // --- MANAGE EMPLOYEES (VIEW / EDIT / DEL / RESET) ---
         window.viewUser = function(id) {
             const user = allEmployeesList.find(u => String(u.user_id) === String(id));
             if(!user) return showToast('Error', 'User data not found.', 'error');
-            let dateFormatted = '-'; try { if(user.dob) dateFormatted = new Date(user.dob).toLocaleDateString('en-GB'); } catch(e) {}
+            
+            let dateFormatted = '-'; 
+            try { 
+                if(user.dob) dateFormatted = new Date(user.dob).toLocaleDateString('en-GB'); 
+            } catch(e) {}
+            
             document.getElementById('view-avatar').textContent = String(user.full_name || 'U').charAt(0).toUpperCase();
             document.getElementById('view-title').textContent = user.full_name || 'N/A';
             document.getElementById('view-subtitle').textContent = `ID: #${String(user.user_id || '0').padStart(4, '0')}`;
-            document.getElementById('v-name').textContent = user.full_name || '-'; document.getElementById('v-father').textContent = user.father_name || '-'; document.getElementById('v-dob').textContent = dateFormatted; document.getElementById('v-gender').textContent = user.gender || '-'; document.getElementById('v-email').textContent = user.email || '-'; document.getElementById('v-phone').textContent = user.phone || '-'; document.getElementById('v-address').textContent = user.address || '-'; document.getElementById('v-designation').textContent = user.designation || '-'; document.getElementById('v-department').textContent = user.department || '-'; document.getElementById('v-ename').textContent = user.emergency_name || '-'; document.getElementById('v-ephone').textContent = user.emergency_phone || '-'; document.getElementById('v-aadhaar').textContent = user.aadhaar ? user.aadhaar.replace(/.(?=.{4})/g, 'X') : 'Not Provided'; document.getElementById('v-pan').textContent = user.pan || 'Not Provided';
+            
+            document.getElementById('v-name').textContent = user.full_name || '-'; 
+            document.getElementById('v-father').textContent = user.father_name || '-'; 
+            document.getElementById('v-dob').textContent = dateFormatted; 
+            document.getElementById('v-gender').textContent = user.gender || '-'; 
+            document.getElementById('v-email').textContent = user.email || '-'; 
+            document.getElementById('v-phone').textContent = user.phone || '-'; 
+            document.getElementById('v-address').textContent = user.address || '-'; 
+            document.getElementById('v-designation').textContent = user.designation || '-'; 
+            document.getElementById('v-department').textContent = user.department || '-'; 
+            document.getElementById('v-ename').textContent = user.emergency_name || '-'; 
+            document.getElementById('v-ephone').textContent = user.emergency_phone || '-'; 
+            
+            document.getElementById('v-aadhaar').textContent = user.aadhaar ? user.aadhaar.replace(/.(?=.{4})/g, 'X') : 'Not Provided'; 
+            document.getElementById('v-pan').textContent = user.pan || 'Not Provided';
+            
             document.getElementById('view-employee-modal').classList.add('active');
         };
 
         window.editUser = function(id, name, fatherName, email, phone, dob, address) {
             document.getElementById('employee-form').reset();
             document.getElementById('modal-title').innerHTML = '<i class="fas fa-user-edit text-blue-500"></i> Edit Employee Profile';
-            document.getElementById('userId').value = id; document.getElementById('fullName').value = name; document.getElementById('fatherName').value = fatherName; document.getElementById('email').value = email; document.getElementById('phone').value = phone; document.getElementById('dob').value = dob; document.getElementById('address').value = address;
+            
+            document.getElementById('userId').value = id; 
+            document.getElementById('fullName').value = name; 
+            document.getElementById('fatherName').value = fatherName; 
+            document.getElementById('email').value = email; 
+            document.getElementById('phone').value = phone; 
+            document.getElementById('dob').value = dob; 
+            document.getElementById('address').value = address;
+            
             const user = allEmployeesList.find(u => String(u.user_id) === String(id));
             if (user) {
-                if(user.gender) document.getElementById('gender').value = user.gender; if(user.designation) document.getElementById('designation').value = user.designation; if(user.department) document.getElementById('department').value = user.department; if(user.emergency_name) document.getElementById('emergencyName').value = user.emergency_name; if(user.emergency_phone) document.getElementById('emergencyPhone').value = user.emergency_phone; if(user.aadhaar) document.getElementById('aadhaar').value = user.aadhaar; if(user.pan) document.getElementById('pan').value = user.pan;
+                if(user.gender) document.getElementById('gender').value = user.gender; 
+                if(user.designation) document.getElementById('designation').value = user.designation; 
+                if(user.department) document.getElementById('department').value = user.department; 
+                if(user.emergency_name) document.getElementById('emergencyName').value = user.emergency_name; 
+                if(user.emergency_phone) document.getElementById('emergencyPhone').value = user.emergency_phone; 
+                if(user.aadhaar) document.getElementById('aadhaar').value = user.aadhaar; 
+                if(user.pan) document.getElementById('pan').value = user.pan;
             }
+            
             document.getElementById('employee-modal').classList.add('active');
         };
 
@@ -644,9 +1115,15 @@
             if(confirm('Delete user? This cannot be undone.')) {
                 try {
                     const res = await fetch(`${API_BASE_URL}/users/${id}`, { method: 'DELETE' });
-                    if(res.ok) { refreshDashboard(); showToast('Deleted', 'Employee removed successfully.', 'success'); } 
-                    else showToast('Error', 'Server refused to delete.', 'error');
-                } catch(e) { showToast('Network Error', 'Failed to delete user.', 'error'); }
+                    if(res.ok) { 
+                        refreshDashboard(); 
+                        showToast('Deleted', 'Employee removed successfully.', 'success'); 
+                    } else {
+                        showToast('Error', 'Server refused to delete.', 'error');
+                    }
+                } catch(e) { 
+                    showToast('Network Error', 'Failed to delete user.', 'error'); 
+                }
             }
         };
 
@@ -654,31 +1131,125 @@
             if(confirm("Unlock Device?\nThis will allow the employee to log in from a NEW mobile phone. Are you sure?")) {
                 try {
                     const res = await fetch(`${API_BASE_URL}/reset-device/${id}`, { method: 'POST' });
-                    if(res.ok) showToast('Device Unlocked', 'The employee can now log in from a new device.', 'success');
-                    else showToast('Error', (await res.json()).error || 'Failed to unlock device.', 'error');
-                } catch(e) { showToast('Network Error', 'Failed to connect to server.', 'error'); }
+                    if(res.ok) {
+                        showToast('Device Unlocked', 'The employee can now log in from a new device.', 'success');
+                    } else {
+                        const err = await res.json();
+                        showToast('Error', err.error || 'Failed to unlock device.', 'error');
+                    }
+                } catch(e) { 
+                    showToast('Network Error', 'Failed to connect to server.', 'error'); 
+                }
             }
         };
 
+        // --- DASHBOARD CHARTS ---
         async function loadChartsData() {
             try {
-                const attRes = await fetch(`${API_BASE_URL}/attendance`); const leavesRes = await fetch(`${API_BASE_URL}/leaves`);
-                const attData = normalizeData(await attRes.json(), 'attendance'); const leavesData = normalizeData(await leavesRes.json(), 'leaves');
+                const attRes = await fetch(`${API_BASE_URL}/attendance`); 
+                const leavesRes = await fetch(`${API_BASE_URL}/leaves`);
+                
+                const attData = normalizeData(await attRes.json(), 'attendance'); 
+                const leavesData = normalizeData(await leavesRes.json(), 'leaves');
+                
                 let pending = 0, approved = 0, rejected = 0;
-                leavesData.forEach(l => { if (l.status === 'Pending') pending++; else if (l.status === 'Approved') approved++; else if (l.status === 'Rejected') rejected++; });
+                leavesData.forEach(l => { 
+                    if (l.status === 'Pending') pending++; 
+                    else if (l.status === 'Approved') approved++; 
+                    else if (l.status === 'Rejected') rejected++; 
+                });
+                
                 document.getElementById('pending-leaves').textContent = pending;
-                const isDark = document.documentElement.classList.contains('dark'); const textColor = isDark ? '#94a3b8' : '#64748b'; const gridColor = isDark ? '#334155' : '#e2e8f0';
+                
+                const isDark = document.documentElement.classList.contains('dark'); 
+                const textColor = isDark ? '#94a3b8' : '#64748b'; 
+                const gridColor = isDark ? '#334155' : '#e2e8f0';
+                
+                // Leaves Chart
                 const ctx2 = document.getElementById('leavesChart').getContext('2d');
                 if (leavesChartInstance) leavesChartInstance.destroy();
-                leavesChartInstance = new Chart(ctx2, { type: 'doughnut', data: { labels: ['Approved', 'Pending', 'Rejected'], datasets: [{ data: [approved, pending, rejected], backgroundColor: ['#10B981', '#F59E0B', '#EF4444'], borderWidth: 0, hoverOffset: 4 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'bottom', labels: { color: textColor, usePointStyle: true, padding: 20, font: {family: 'Inter', weight: 'bold'} } } } } });
-                const labels = []; const counts = [];
+                leavesChartInstance = new Chart(ctx2, { 
+                    type: 'doughnut', 
+                    data: { 
+                        labels: ['Approved', 'Pending', 'Rejected'], 
+                        datasets: [{ 
+                            data: [approved, pending, rejected], 
+                            backgroundColor: ['#10B981', '#F59E0B', '#EF4444'], 
+                            borderWidth: 0, 
+                            hoverOffset: 4 
+                        }] 
+                    }, 
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false, 
+                        cutout: '75%', 
+                        plugins: { 
+                            legend: { 
+                                position: 'bottom', 
+                                labels: { color: textColor, usePointStyle: true, padding: 20, font: {family: 'Inter', weight: 'bold'} } 
+                            } 
+                        } 
+                    } 
+                });
+                
+                // Attendance Trend Logic
+                const labels = []; 
+                const counts = [];
                 for (let i = 6; i >= 0; i--) {
-                    const d = new Date(); d.setDate(d.getDate() - i); labels.push(d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })); const targetDateStr = d.toLocaleDateString('en-US'); counts.push(attData.filter(r => { if (!r.clock_in_time) return false; try { return new Date(r.clock_in_time).toLocaleDateString('en-US') === targetDateStr; } catch(e) { return false; } }).length);
+                    const d = new Date(); 
+                    d.setDate(d.getDate() - i); 
+                    labels.push(d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })); 
+                    
+                    const targetDateStr = d.toLocaleDateString('en-US'); 
+                    counts.push(attData.filter(r => { 
+                        if (!r.clock_in_time) return false; 
+                        try { 
+                            return new Date(r.clock_in_time).toLocaleDateString('en-US') === targetDateStr; 
+                        } catch(e) { 
+                            return false; 
+                        } 
+                    }).length);
                 }
-                let gradient = ctx1 = document.getElementById('attendanceChart').getContext('2d').createLinearGradient(0, 0, 0, 400); gradient.addColorStop(0, '#3B82F6'); gradient.addColorStop(1, '#6366F1');
+                
+                // Attendance Bar Chart
+                const ctx1 = document.getElementById('attendanceChart').getContext('2d');
+                let gradient = ctx1.createLinearGradient(0, 0, 0, 400); 
+                gradient.addColorStop(0, '#3B82F6'); 
+                gradient.addColorStop(1, '#6366F1');
+                
                 if (attendanceChartInstance) attendanceChartInstance.destroy();
-                attendanceChartInstance = new Chart(ctx1, { type: 'bar', data: { labels: labels, datasets: [{ label: 'Check-ins', data: counts, backgroundColor: gradient, borderRadius: 6, barThickness: 24 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, precision: 0, stepSize: 1, font: {family: 'Inter'} } }, x: { grid: { display: false, drawBorder: false }, ticks: { color: textColor, font: {family: 'Inter', weight: '500'} } } } } });
-            } catch (e) { console.error("Error loading charts:", e); }
+                attendanceChartInstance = new Chart(ctx1, { 
+                    type: 'bar', 
+                    data: { 
+                        labels: labels, 
+                        datasets: [{ 
+                            label: 'Check-ins', 
+                            data: counts, 
+                            backgroundColor: gradient, 
+                            borderRadius: 6, 
+                            barThickness: 24 
+                        }] 
+                    }, 
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false, 
+                        plugins: { legend: { display: false } }, 
+                        scales: { 
+                            y: { 
+                                beginAtZero: true, 
+                                grid: { color: gridColor, drawBorder: false }, 
+                                ticks: { color: textColor, precision: 0, stepSize: 1, font: {family: 'Inter'} } 
+                            }, 
+                            x: { 
+                                grid: { display: false, drawBorder: false }, 
+                                ticks: { color: textColor, font: {family: 'Inter', weight: '500'} } 
+                            } 
+                        } 
+                    } 
+                });
+            } catch (e) { 
+                console.error("Error loading charts:", e); 
+            }
         }
     </script>
 </body>
