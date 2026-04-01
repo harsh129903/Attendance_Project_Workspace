@@ -40,3 +40,11 @@ flutter {
 // CRITICAL FIX: Ye line APK output ko root project ke build folder mein bhejegi 
 // taaki Flutter tool ko "APK not found" ka error na aaye.
 project.layout.buildDirectory.set(file("../../build/app"))
+configurations.all {
+    resolutionStrategy {
+        force("androidx.activity:activity:1.9.3")
+        force("androidx.core:core-ktx:1.15.0")
+        force("androidx.core:core:1.15.0")
+        force("androidx.navigationevent:navigationevent-android:1.0.0")
+    }
+}

@@ -9,12 +9,14 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:fl_chart/fl_chart.dart'; 
-import 'package:device_info_plus/device_info_plus.dart'; // 🚀 IMPORT FOR DEVICE ID
+import 'package:device_info_plus/device_info_plus.dart'; 
+import 'package:image_picker/image_picker.dart'; 
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ==========================================
 // --- SERVER CONFIGURATION ---
 // ==========================================
-String serverBaseUrl = "https://tanisha-prothallium-connie.ngrok-free.dev"; // Apni ngrok id yahan rakhein
+String serverBaseUrl = "https://tanisha-prothallium-connie.ngrok-free.dev"; 
 
 void main() {
   runApp(const MyApp());
@@ -26,18 +28,152 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'GeoPoint Attendance',
+      title: 'GeoPoint Premium',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF2563EB), 
+          primary: const Color(0xFF2563EB),
+          secondary: const Color(0xFF10B981),
           brightness: Brightness.light,
         ), 
         scaffoldBackgroundColor: const Color(0xFFF8FAFC), 
         useMaterial3: true,
         fontFamily: 'Inter',
+        appBarTheme: const AppBarTheme(
+          centerTitle: true,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          backgroundColor: Colors.white,
+          iconTheme: IconThemeData(color: Colors.black87),
+          titleTextStyle: TextStyle(
+            color: Colors.black87, 
+            fontSize: 18, 
+            fontWeight: FontWeight.w700, 
+            fontFamily: 'Inter',
+          ),
+        ),
       ),
-      home: const LoginScreen(),
+      home: const SplashScreen(), 
       debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+// ==========================================
+// --- 🚀 0. SPLASH SCREEN (AUTO-LOGIN LOGIC) ---
+// ==========================================
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _checkLoginStatus();
+  }
+
+  Future<void> _checkLoginStatus() async {
+    // Delay for visual effect
+    await Future.delayed(const Duration(seconds: 2));
+    
+    final prefs = await SharedPreferences.getInstance();
+    final bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+
+    if (!mounted) return;
+
+    if (isLoggedIn) {
+      final int userId = prefs.getInt('userId') ?? 0;
+      final String fullName = prefs.getString('fullName') ?? 'User';
+      final String email = prefs.getString('email') ?? '';
+      final String profilePic = prefs.getString('profilePic') ?? '';
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => DashboardScreen(
+            fullName: fullName,
+            userId: userId,
+            email: email,
+            profilePic: profilePic,
+          ),
+        ),
+      );
+    } else {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              Color(0xFF1E40AF), 
+              Color(0xFF3B82F6), 
+              Color(0xFF60A5FA)
+            ], 
+            begin: Alignment.topLeft, 
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1), 
+                      blurRadius: 30, 
+                      spreadRadius: 5,
+                    )
+                  ],
+                ),
+                child: const Icon(
+                  Icons.location_on_rounded, 
+                  size: 90, 
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'GeoPoint', 
+                style: TextStyle(
+                  fontSize: 42, 
+                  fontWeight: FontWeight.w900, 
+                  color: Colors.white, 
+                  letterSpacing: -1.5,
+                ),
+              ),
+              const Text(
+                'ENTERPRISE', 
+                style: TextStyle(
+                  fontSize: 14, 
+                  fontWeight: FontWeight.w600, 
+                  color: Colors.white70, 
+                  letterSpacing: 4,
+                ),
+              ),
+              const SizedBox(height: 60),
+              const CircularProgressIndicator(
+                color: Colors.white, 
+                strokeWidth: 3,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -45,17 +181,21 @@ class MyApp extends StatelessWidget {
 // ==========================================
 // --- REUSABLE SHIMMER SKELETON WIDGET ---
 // ==========================================
-Widget _buildSkeleton({required double width, required double height, required BoxShape shape}) {
+Widget _buildSkeleton({
+  required double width, 
+  required double height, 
+  required BoxShape shape
+}) {
   return Shimmer.fromColors(
     baseColor: Colors.grey.shade200, 
-    highlightColor: Colors.grey.shade50, 
+    highlightColor: Colors.white, 
     child: Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
         color: Colors.white,
         shape: shape,
-        borderRadius: shape == BoxShape.rectangle ? BorderRadius.circular(12) : null,
+        borderRadius: shape == BoxShape.rectangle ? BorderRadius.circular(16) : null,
       ),
     ),
   );
@@ -66,6 +206,7 @@ Widget _buildSkeleton({required double width, required double height, required B
 // ==========================================
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -76,16 +217,15 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _isPasswordHidden = true; 
 
-  // 🚀 GET UNIQUE DEVICE ID FOR BINDING 🚀
   Future<String> _getDeviceId() async {
     final DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
     try {
       if (Platform.isAndroid) {
         final AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
-        return androidInfo.id; // Unique hardware ID for Android
+        return androidInfo.id; 
       } else if (Platform.isIOS) {
         final IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
-        return iosInfo.identifierForVendor ?? 'unknown_ios_device'; // Unique for iOS app vendor
+        return iosInfo.identifierForVendor ?? 'unknown_ios_device'; 
       }
     } catch (e) {
       debugPrint('Failed to get device info: $e');
@@ -101,10 +241,11 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    setState(() { _isLoading = true; });
+    setState(() {
+      _isLoading = true;
+    });
     
     try {
-      // 📱 Fetch device signature before calling API
       String deviceSignature = await _getDeviceId();
 
       final response = await http.post(
@@ -113,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
         body: jsonEncode({
           'email': _emailController.text.trim(),
           'password': _passwordController.text.trim(),
-          'deviceId': deviceSignature, // 🚀 SENDING DEVICE ID TO BACKEND
+          'deviceId': deviceSignature, 
         }),
       ).timeout(const Duration(seconds: 15)); 
       
@@ -132,18 +273,26 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           );
         } else {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setBool('isLoggedIn', true);
+          await prefs.setInt('userId', responseData['userId']);
+          await prefs.setString('fullName', responseData['fullName'] ?? 'User');
+          await prefs.setString('email', responseData['email'] ?? 'employee@geopoint.com');
+          await prefs.setString('profilePic', responseData['profilePic'] ?? '');
+
+          if (!mounted) return;
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (context) => DashboardScreen(
-                fullName: responseData['fullName'],
+                fullName: responseData['fullName'] ?? 'User',
                 userId: responseData['userId'],
+                email: responseData['email'] ?? 'employee@geopoint.com',
+                profilePic: responseData['profilePic'] ?? '',
               ),
             ),
           );
         }
-      } 
-      // 🚨 HANDLING DEVICE MISMATCH ERROR 🚨
-      else if (response.statusCode == 403 && responseData['error'].toString().contains("Device Mismatch")) {
+      } else if (response.statusCode == 403 && responseData['error'].toString().contains("Device Mismatch")) {
          _showDeviceMismatchDialog(responseData['error']);
       } else {
         _showErrorDialog('Login Failed', responseData['error'] ?? 'Invalid credentials');
@@ -155,7 +304,11 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       _showErrorDialog('Error', 'Could not connect to the server. Check your internet or backend URL.');
     } finally {
-      if (mounted) { setState(() { _isLoading = false; }); }
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -163,12 +316,23 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        content: Text(message),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(
+          title, 
+          style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.redAccent),
+        ),
+        content: Text(
+          message, 
+          style: const TextStyle(fontSize: 15, color: Colors.black87),
+        ),
         actions: <Widget>[
-          TextButton(
-            child: const Text('Okay'),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('Okay', style: TextStyle(fontWeight: FontWeight.bold)),
             onPressed: () => Navigator.of(ctx).pop(),
           )
         ],
@@ -176,36 +340,52 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // 🚀 BEAUTIFUL DEVICE MISMATCH DIALOG 🚀
   void _showDeviceMismatchDialog(String message) {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        elevation: 10,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        elevation: 20,
         backgroundColor: Colors.white,
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(28.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(color: Colors.red.shade50, shape: BoxShape.circle),
-                child: Icon(Icons.phonelink_erase_rounded, size: 48, color: Colors.red.shade600),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50, 
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.phonelink_erase_rounded, size: 52, color: Colors.red.shade600),
               ),
-              const SizedBox(height: 20),
-              const Text('Device Locked', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.black87)),
-              const SizedBox(height: 12),
-              Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: Colors.grey, height: 1.5)),
               const SizedBox(height: 24),
+              const Text(
+                'Device Locked', 
+                style: TextStyle(
+                  fontSize: 24, 
+                  fontWeight: FontWeight.w900, 
+                  color: Colors.black87, 
+                  letterSpacing: -0.5
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                message, 
+                textAlign: TextAlign.center, 
+                style: const TextStyle(fontSize: 15, color: Colors.black54, height: 1.5),
+              ),
+              const SizedBox(height: 28),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red.shade600, foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    backgroundColor: Colors.red.shade600, 
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 0,
                   ),
                   onPressed: () => Navigator.of(ctx).pop(),
                   child: const Text('Okay, Understood', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -235,23 +415,51 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          gradient: LinearGradient(
+            colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)], 
+            begin: Alignment.topLeft, 
+            end: Alignment.bottomRight,
+          ),
         ),
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(32.0),
+            padding: const EdgeInsets.all(24.0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.location_on, size: 80, color: Colors.white),
+                const Icon(Icons.location_on_rounded, size: 80, color: Colors.white),
                 const SizedBox(height: 16),
-                const Text('GeoPoint', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -1)),
+                const Text(
+                  'GeoPoint', 
+                  style: TextStyle(
+                    fontSize: 36, 
+                    fontWeight: FontWeight.w900, 
+                    color: Colors.white, 
+                    letterSpacing: -1,
+                  ),
+                ),
+                const Text(
+                  'EMPLOYEE PORTAL', 
+                  style: TextStyle(
+                    fontSize: 12, 
+                    fontWeight: FontWeight.bold, 
+                    color: Colors.white70, 
+                    letterSpacing: 2,
+                  ),
+                ),
                 const SizedBox(height: 48),
-                Card(
-                  elevation: 20,
-                  shadowColor: Colors.black.withOpacity(0.2),
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(32),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.15), 
+                        blurRadius: 30, 
+                        offset: const Offset(0, 15),
+                      )
+                    ]
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(32.0),
                     child: Column(
@@ -259,61 +467,126 @@ class _LoginScreenState extends State<LoginScreen> {
                         TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
+                          style: const TextStyle(fontWeight: FontWeight.w500),
                           decoration: InputDecoration(
-                            labelText: 'Email', prefixIcon: const Icon(Icons.email_outlined),
-                            filled: true, fillColor: Colors.grey.shade50,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _passwordController,
-                          obscureText: _isPasswordHidden, 
-                          decoration: InputDecoration(
-                            labelText: 'Password', prefixIcon: const Icon(Icons.lock_outline),
-                            filled: true, fillColor: Colors.grey.shade50,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                            suffixIcon: IconButton(
-                              icon: Icon(_isPasswordHidden ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
-                              onPressed: () { setState(() { _isPasswordHidden = !_isPasswordHidden; }); },
+                            labelText: 'Work Email',
+                            labelStyle: TextStyle(
+                              color: Colors.grey.shade500, 
+                              fontWeight: FontWeight.w600,
+                            ),
+                            prefixIcon: Icon(
+                              Icons.email_rounded, 
+                              color: Colors.grey.shade400,
+                            ),
+                            filled: true, 
+                            fillColor: const Color(0xFFF8FAFC),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16), 
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16), 
+                              borderSide: const BorderSide(
+                                color: Color(0xFF3B82F6), 
+                                width: 2,
+                              ),
                             ),
                           ),
                         ),
+                        const SizedBox(height: 20),
+                        TextFormField(
+                          controller: _passwordController,
+                          obscureText: _isPasswordHidden, 
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                          decoration: InputDecoration(
+                            labelText: 'Password',
+                            labelStyle: TextStyle(
+                              color: Colors.grey.shade500, 
+                              fontWeight: FontWeight.w600,
+                            ),
+                            prefixIcon: Icon(
+                              Icons.lock_rounded, 
+                              color: Colors.grey.shade400,
+                            ),
+                            filled: true, 
+                            fillColor: const Color(0xFFF8FAFC),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16), 
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16), 
+                              borderSide: const BorderSide(
+                                color: Color(0xFF3B82F6), 
+                                width: 2,
+                              ),
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _isPasswordHidden 
+                                    ? Icons.visibility_off_rounded 
+                                    : Icons.visibility_rounded, 
+                                color: Colors.grey.shade400,
+                              ),
+                              onPressed: () { 
+                                setState(() { 
+                                  _isPasswordHidden = !_isPasswordHidden; 
+                                }); 
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
                             onPressed: _showForgotPasswordSheet,
-                            child: Text('Forgot Password?', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
+                            child: const Text(
+                              'Forgot Password?', 
+                              style: TextStyle(
+                                color: Color(0xFF2563EB), 
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 24),
                         _isLoading
-                            ? SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  onPressed: null, 
-                                  style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(vertical: 16.0),
-                                    backgroundColor: Colors.blue.shade700.withOpacity(0.5),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                  ),
-                                  child: const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3)),
-                                ),
-                              )
+                            ? const CircularProgressIndicator()
                             : Container(
                                 width: double.infinity,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(16),
-                                  gradient: const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)]),
-                                  boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6))]
+                                  gradient: const LinearGradient(
+                                    colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF2563EB).withOpacity(0.4), 
+                                      blurRadius: 15, 
+                                      offset: const Offset(0, 8),
+                                    )
+                                  ]
                                 ),
                                 child: ElevatedButton(
                                   onPressed: _login,
                                   style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(vertical: 16.0), backgroundColor: Colors.transparent, shadowColor: Colors.transparent,
-                                    foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                    padding: const EdgeInsets.symmetric(vertical: 18.0), 
+                                    backgroundColor: Colors.transparent, 
+                                    shadowColor: Colors.transparent,
+                                    foregroundColor: Colors.white, 
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
                                   ),
-                                  child: const Text('Login', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                                  child: const Text(
+                                    'Sign In', 
+                                    style: TextStyle(
+                                      fontSize: 18, 
+                                      fontWeight: FontWeight.w800, 
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
                                 ),
                               ),
                       ],
@@ -362,13 +635,16 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
 
   Future<void> _sendOtp() async {
     FocusManager.instance.primaryFocus?.unfocus(); 
-
+    
     if (_emailController.text.trim().isEmpty) {
       _setUiMessage('Please enter your email first.');
       return;
     }
-
-    setState(() { _isLoading = true; _uiMessage = ''; }); 
+    
+    setState(() { 
+      _isLoading = true; 
+      _uiMessage = ''; 
+    }); 
     
     try {
       final response = await http.post(
@@ -392,40 +668,47 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
     } catch (e) {
       _setUiMessage('Could not connect to the server.');
     } finally {
-      if (mounted) { setState(() { _isLoading = false; }); }
+      if (mounted) { 
+        setState(() { 
+          _isLoading = false; 
+        }); 
+      }
     }
   }
 
   Future<void> _resetPassword() async {
     FocusManager.instance.primaryFocus?.unfocus(); 
-
+    
     String otp = _otpController.text.trim();
     String newPass = _newPasswordController.text.trim();
     String confirmPass = _confirmPasswordController.text.trim();
 
-    if (otp.isEmpty || newPass.isEmpty || confirmPass.isEmpty) {
-      _setUiMessage('Please fill all the fields.');
-      return;
+    if (otp.isEmpty || newPass.isEmpty || confirmPass.isEmpty) { 
+      _setUiMessage('Please fill all the fields.'); 
+      return; 
     }
-    if (newPass.length < 6) {
-      _setUiMessage('Password must be at least 6 characters.');
-      return;
+    if (newPass.length < 6) { 
+      _setUiMessage('Password must be at least 6 characters.'); 
+      return; 
     }
-    if (newPass != confirmPass) {
-      _setUiMessage('Passwords do not match! Please check.');
-      return;
+    if (newPass != confirmPass) { 
+      _setUiMessage('Passwords do not match! Please check.'); 
+      return; 
     }
 
-    setState(() { _isLoading = true; _uiMessage = ''; }); 
+    setState(() { 
+      _isLoading = true; 
+      _uiMessage = ''; 
+    }); 
     
     try {
       final response = await http.post(
         Uri.parse('$serverBaseUrl/api/reset-password'),
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
-        body: jsonEncode({
-          'email': _emailController.text.trim(),
-          'otp': otp,
-          'newPassword': newPass,
+        body: jsonEncode({ 
+          'email': _emailController.text.trim(), 
+          'otp': otp, 
+          'newPassword': newPass 
         }),
       ).timeout(const Duration(seconds: 15)); 
       
@@ -434,81 +717,81 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
       if (response.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(responseData['message'] ?? 'Password Reset Successful! 🎉'),
-            backgroundColor: Colors.green.shade600,
+            content: Text(responseData['message'] ?? 'Password Reset Successful! 🎉'), 
+            backgroundColor: Colors.green.shade600, 
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
+          )
         );
         if (mounted) Navigator.of(context).pop();
-        
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(responseData['error'] ?? 'Failed to reset password.'),
-            backgroundColor: Colors.red.shade600,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-        );
         _setUiMessage(responseData['error'] ?? 'Failed to reset password.'); 
       }
-    } on TimeoutException catch (_) {
+    } on TimeoutException catch (_) { 
       _setUiMessage('Request timed out. Please check your connection.');
-    } catch (e) {
+    } catch (e) { 
       _setUiMessage('Could not connect to the server.');
-    } finally {
-      if (mounted) { setState(() { _isLoading = false; }); }
+    } finally { 
+      if (mounted) { 
+        setState(() { 
+          _isLoading = false; 
+        }); 
+      } 
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24.0),
+      padding: const EdgeInsets.all(32.0),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _isOtpSent ? 'Reset Password 🔐' : 'Forgot Password? 📧',
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            _isOtpSent ? 'Reset Password 🔐' : 'Recovery 📧',
+            style: const TextStyle(
+              fontSize: 28, 
+              fontWeight: FontWeight.w900, 
+              letterSpacing: -0.5,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             _isOtpSent 
-                ? 'Create a new password below.'
-                : 'Enter your registered email address to receive an OTP.',
-            style: const TextStyle(color: Colors.grey),
+                ? 'Create a new secure password below.' 
+                : 'Enter your registered email to receive an OTP.',
+            style: const TextStyle(color: Colors.black54, fontSize: 15),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           
           if (_uiMessage.isNotEmpty || _isOtpSent)
             Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: _isUiError ? Colors.red.shade50 : Colors.green.shade50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _isUiError ? Colors.red.shade200 : Colors.green.shade200),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: _isUiError ? Colors.red.shade200 : Colors.green.shade200,
+                ),
               ),
               child: Row(
                 children: [
                   Icon(
                     _isUiError ? Icons.error_outline : Icons.check_circle, 
-                    color: _isUiError ? Colors.red.shade700 : Colors.green.shade700
+                    color: _isUiError ? Colors.red.shade700 : Colors.green.shade700,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      _uiMessage.isNotEmpty ? _uiMessage : 'OTP successfully sent! Please check your email.',
+                      _uiMessage.isNotEmpty ? _uiMessage : 'OTP sent successfully! Please check your email.',
                       style: TextStyle(
                         color: _isUiError ? Colors.red.shade800 : Colors.green.shade800, 
-                        fontWeight: FontWeight.bold
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
@@ -518,14 +801,17 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
           
           if (!_isOtpSent) ...[
             TextField(
-              controller: _emailController,
+              controller: _emailController, 
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
-                labelText: 'Email Address',
-                prefixIcon: const Icon(Icons.email_outlined),
-                filled: true,
-                fillColor: Colors.grey.shade50,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                labelText: 'Email Address', 
+                prefixIcon: const Icon(Icons.email_rounded), 
+                filled: true, 
+                fillColor: const Color(0xFFF8FAFC),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16), 
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
             const SizedBox(height: 24),
@@ -536,64 +822,93 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                     child: ElevatedButton(
                       onPressed: _sendOtp,
                       style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        padding: const EdgeInsets.symmetric(vertical: 18), 
                         backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        foregroundColor: Colors.white, 
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
                       ),
-                      child: const Text('Send OTP', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      child: const Text(
+                        'Send Verification Code', 
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)
+                      ),
                     ),
                   ),
           ] else ...[
             TextField(
-              controller: _otpController,
-              keyboardType: TextInputType.number,
+              controller: _otpController, 
+              keyboardType: TextInputType.number, 
               maxLength: 4,
+              textAlign: TextAlign.center, 
+              style: const TextStyle(
+                fontSize: 24, 
+                letterSpacing: 8, 
+                fontWeight: FontWeight.bold
+              ),
               decoration: InputDecoration(
-                labelText: '4-Digit OTP',
-                prefixIcon: const Icon(Icons.password),
-                filled: true,
-                fillColor: Colors.grey.shade50,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                labelText: '4-Digit OTP', 
+                filled: true, 
+                fillColor: const Color(0xFFF8FAFC),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16), 
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
-              controller: _newPasswordController,
+              controller: _newPasswordController, 
               obscureText: _isNewPasswordHidden,
               decoration: InputDecoration(
-                labelText: 'New Password',
-                prefixIcon: const Icon(Icons.lock_outline),
-                filled: true,
-                fillColor: Colors.grey.shade50,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                labelText: 'New Password', 
+                prefixIcon: const Icon(Icons.lock_outline), 
+                filled: true, 
+                fillColor: const Color(0xFFF8FAFC),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16), 
+                  borderSide: BorderSide.none,
+                ),
                 suffixIcon: IconButton(
-                  icon: Icon(_isNewPasswordHidden ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
-                  onPressed: () {
-                    setState(() { _isNewPasswordHidden = !_isNewPasswordHidden; });
-                  },
+                  icon: Icon(
+                    _isNewPasswordHidden ? Icons.visibility_off : Icons.visibility, 
+                    color: Colors.grey,
+                  ), 
+                  onPressed: () { 
+                    setState(() { 
+                      _isNewPasswordHidden = !_isNewPasswordHidden; 
+                    }); 
+                  }
                 ),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
-              controller: _confirmPasswordController,
+              controller: _confirmPasswordController, 
               obscureText: _isConfirmPasswordHidden,
               decoration: InputDecoration(
-                labelText: 'Confirm Password',
-                prefixIcon: const Icon(Icons.lock_reset),
-                filled: true,
-                fillColor: Colors.grey.shade50,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                labelText: 'Confirm Password', 
+                prefixIcon: const Icon(Icons.lock_reset), 
+                filled: true, 
+                fillColor: const Color(0xFFF8FAFC),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16), 
+                  borderSide: BorderSide.none,
+                ),
                 suffixIcon: IconButton(
-                  icon: Icon(_isConfirmPasswordHidden ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
-                  onPressed: () {
-                    setState(() { _isConfirmPasswordHidden = !_isConfirmPasswordHidden; });
-                  },
+                  icon: Icon(
+                    _isConfirmPasswordHidden ? Icons.visibility_off : Icons.visibility, 
+                    color: Colors.grey,
+                  ), 
+                  onPressed: () { 
+                    setState(() { 
+                      _isConfirmPasswordHidden = !_isConfirmPasswordHidden; 
+                    }); 
+                  }
                 ),
               ),
             ),
-            
             const SizedBox(height: 24),
             _isLoading
                 ? const Center(child: CircularProgressIndicator())
@@ -602,12 +917,18 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                     child: ElevatedButton(
                       onPressed: _resetPassword,
                       style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        backgroundColor: Colors.green,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        padding: const EdgeInsets.symmetric(vertical: 18), 
+                        backgroundColor: Colors.green.shade600,
+                        foregroundColor: Colors.white, 
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
                       ),
-                      child: const Text('Verify & Reset Password', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      child: const Text(
+                        'Verify & Save Password', 
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)
+                      ),
                     ),
                   ),
           ],
@@ -626,8 +947,8 @@ class ChangePasswordScreen extends StatefulWidget {
   final String oldPassword;
 
   const ChangePasswordScreen({
-    super.key,
-    required this.userId,
+    super.key, 
+    required this.userId, 
     required this.oldPassword,
   });
 
@@ -648,29 +969,31 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     String newPass = _newPasswordController.text.trim();
     String confirmPass = _confirmPasswordController.text.trim();
 
-    if (newPass.isEmpty || confirmPass.isEmpty) {
-      _showErrorDialog('Please fill all the fields.');
-      return;
+    if (newPass.isEmpty || confirmPass.isEmpty) { 
+      _showErrorDialog('Please fill all the fields.'); 
+      return; 
     }
-    if (newPass.length < 6) {
-      _showErrorDialog('Password must be at least 6 characters.');
-      return;
+    if (newPass.length < 6) { 
+      _showErrorDialog('Password must be at least 6 characters.'); 
+      return; 
     }
-    if (newPass != confirmPass) {
-      _showErrorDialog('Passwords do not match! Please check.');
-      return;
+    if (newPass != confirmPass) { 
+      _showErrorDialog('Passwords do not match! Please check.'); 
+      return; 
     }
 
-    setState(() { _isLoading = true; });
+    setState(() { 
+      _isLoading = true; 
+    });
 
     try {
       final response = await http.post(
         Uri.parse('$serverBaseUrl/api/change-password'),
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
-        body: jsonEncode({
-          'userId': widget.userId,
-          'oldPassword': widget.oldPassword,
-          'newPassword': newPass,
+        body: jsonEncode({ 
+          'userId': widget.userId, 
+          'oldPassword': widget.oldPassword, 
+          'newPassword': newPass 
         }),
       ).timeout(const Duration(seconds: 15));
 
@@ -680,24 +1003,28 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(responseData['message'] ?? 'Password set successfully!'),
-            backgroundColor: Colors.green.shade600,
+            content: Text(responseData['message'] ?? 'Password set successfully!'), 
+            backgroundColor: Colors.green.shade600, 
             behavior: SnackBarBehavior.floating,
-          ),
+          )
         );
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-          (Route<dynamic> route) => false,
+          MaterialPageRoute(builder: (context) => const LoginScreen()), 
+          (route) => false,
         );
       } else {
         _showErrorDialog(responseData['error'] ?? 'Failed to update password.');
       }
-    } on TimeoutException catch (_) {
+    } on TimeoutException catch (_) { 
       _showErrorDialog('Request timed out. Please check your connection.');
-    } catch (e) {
+    } catch (e) { 
       _showErrorDialog('Could not connect to the server.');
-    } finally {
-      if (mounted) { setState(() { _isLoading = false; }); }
+    } finally { 
+      if (mounted) { 
+        setState(() { 
+          _isLoading = false; 
+        }); 
+      } 
     }
   }
 
@@ -710,7 +1037,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         content: Text(message),
         actions: <Widget>[
           TextButton(
-            child: const Text('Okay'),
+            child: const Text('Okay'), 
             onPressed: () => Navigator.of(ctx).pop(),
           )
         ],
@@ -725,116 +1052,138 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)], 
-            begin: Alignment.topCenter,
+            begin: Alignment.topCenter, 
             end: Alignment.bottomCenter,
           ),
         ),
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(32.0),
+            padding: const EdgeInsets.all(24.0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.security, size: 80, color: Colors.white),
+                const Icon(Icons.security_rounded, size: 80, color: Colors.white),
                 const SizedBox(height: 16),
                 const Text(
-                  'Account Security',
+                  'Secure Account', 
                   style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    fontSize: 32, 
+                    fontWeight: FontWeight.w900, 
+                    color: Colors.white, 
                     letterSpacing: -1,
                   ),
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Please set a new password to continue.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, color: Colors.white70),
+                  'Please set a new personal password.', 
+                  textAlign: TextAlign.center, 
+                  style: TextStyle(
+                    fontSize: 16, 
+                    color: Colors.white70, 
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-                const SizedBox(height: 32),
-                Card(
-                  elevation: 20,
-                  shadowColor: Colors.black.withOpacity(0.2),
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                const SizedBox(height: 40),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white, 
+                    borderRadius: BorderRadius.circular(32), 
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.15), 
+                        blurRadius: 30, 
+                        offset: const Offset(0, 15),
+                      )
+                    ]
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(32.0),
                     child: Column(
                       children: [
                         TextFormField(
-                          controller: _newPasswordController,
+                          controller: _newPasswordController, 
                           obscureText: _isNewPasswordHidden,
                           decoration: InputDecoration(
-                            labelText: 'New Password',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            filled: true,
-                            fillColor: Colors.grey.shade50,
+                            labelText: 'New Password', 
+                            prefixIcon: const Icon(Icons.lock_outline), 
+                            filled: true, 
+                            fillColor: const Color(0xFFF8FAFC),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(16), 
                               borderSide: BorderSide.none,
                             ),
                             suffixIcon: IconButton(
                               icon: Icon(
-                                _isNewPasswordHidden ? Icons.visibility_off : Icons.visibility,
+                                _isNewPasswordHidden ? Icons.visibility_off : Icons.visibility, 
                                 color: Colors.grey,
-                              ),
-                              onPressed: () {
-                                setState(() { _isNewPasswordHidden = !_isNewPasswordHidden; });
-                              },
+                              ), 
+                              onPressed: () { 
+                                setState(() { 
+                                  _isNewPasswordHidden = !_isNewPasswordHidden; 
+                                }); 
+                              }
                             ),
                           ),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
-                          controller: _confirmPasswordController,
+                          controller: _confirmPasswordController, 
                           obscureText: _isConfirmPasswordHidden,
                           decoration: InputDecoration(
-                            labelText: 'Confirm New Password',
-                            prefixIcon: const Icon(Icons.lock_reset),
-                            filled: true,
-                            fillColor: Colors.grey.shade50,
+                            labelText: 'Confirm Password', 
+                            prefixIcon: const Icon(Icons.lock_reset), 
+                            filled: true, 
+                            fillColor: const Color(0xFFF8FAFC),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(16), 
                               borderSide: BorderSide.none,
                             ),
                             suffixIcon: IconButton(
                               icon: Icon(
-                                _isConfirmPasswordHidden ? Icons.visibility_off : Icons.visibility,
+                                _isConfirmPasswordHidden ? Icons.visibility_off : Icons.visibility, 
                                 color: Colors.grey,
-                              ),
-                              onPressed: () {
-                                setState(() { _isConfirmPasswordHidden = !_isConfirmPasswordHidden; });
-                              },
+                              ), 
+                              onPressed: () { 
+                                setState(() { 
+                                  _isConfirmPasswordHidden = !_isConfirmPasswordHidden; 
+                                }); 
+                              }
                             ),
                           ),
                         ),
-                        
                         const SizedBox(height: 32),
-                        
                         _isLoading
                             ? const CircularProgressIndicator()
                             : Container(
                                 width: double.infinity,
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(16), 
                                   gradient: const LinearGradient(
                                     colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-                                  ),
+                                  ), 
                                   boxShadow: [
-                                    BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6))
+                                    BoxShadow(
+                                      color: const Color(0xFF2563EB).withOpacity(0.4), 
+                                      blurRadius: 15, 
+                                      offset: const Offset(0, 8),
+                                    )
                                   ]
                                 ),
                                 child: ElevatedButton(
                                   onPressed: _changePassword,
                                   style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(vertical: 16.0),
-                                    backgroundColor: Colors.transparent,
-                                    shadowColor: Colors.transparent,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                    padding: const EdgeInsets.symmetric(vertical: 18.0), 
+                                    backgroundColor: Colors.transparent, 
+                                    shadowColor: Colors.transparent, 
+                                    foregroundColor: Colors.white, 
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
                                   ),
-                                  child: const Text('Update Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                                  child: const Text(
+                                    'Save Password', 
+                                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                                  ),
                                 ),
                               ),
                       ],
@@ -851,12 +1200,22 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 }
 
 // ==========================================
-// --- 2. DASHBOARD SCREEN (WITH CHART & CALENDAR) ---
+// --- 2. DASHBOARD SCREEN (1-PAGE LAYOUT) ---
 // ==========================================
 class DashboardScreen extends StatefulWidget {
   final String fullName;
   final int userId;
-  const DashboardScreen({super.key, required this.fullName, required this.userId});
+  final String email;
+  final String profilePic;
+
+  const DashboardScreen({
+    super.key, 
+    required this.fullName, 
+    required this.userId, 
+    required this.email, 
+    required this.profilePic,
+  });
+
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
@@ -867,6 +1226,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String _attendanceStatus = 'Loading...';
   bool _isLoading = false;
   String _loadingStatusText = '';
+  String _currentProfilePicUrl = ''; 
 
   Set<DateTime> _presentDates = {};
   double _attendancePercentage = 0.0;
@@ -876,6 +1236,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    _currentProfilePicUrl = widget.profilePic;
     _updateTime();
     Timer.periodic(const Duration(seconds: 1), (Timer t) => _updateTime());
     _checkInitialStatus();
@@ -886,35 +1247,214 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (mounted) {
       final now = DateTime.now();
       setState(() {
-        _currentTime = DateFormat('hh:mm:ss a').format(now);
+        _currentTime = DateFormat('hh:mm a').format(now);
         _currentDate = DateFormat('EEEE, d MMMM yyyy').format(now);
       });
     }
   }
 
+  String _getFirstName() {
+    if (widget.fullName.isEmpty) return 'User';
+    return widget.fullName.trim().split(' ').first;
+  }
+
+  String _getFullProfilePicUrl() {
+    if (_currentProfilePicUrl.isEmpty) return '';
+    if (_currentProfilePicUrl.startsWith('http')) return _currentProfilePicUrl;
+    return '$serverBaseUrl$_currentProfilePicUrl';
+  }
+
+  // 🚀 PROFILE PICTURE BOTTOM SHEET (WITH REMOVE OPTION) 🚀
+  void _showProfilePicOptions() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16.0),
+              child: Column(
+                children: [
+                  Container(
+                    width: 40, 
+                    height: 5, 
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300, 
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(10), 
+                      decoration: BoxDecoration(
+                        color: Colors.blue.shade50, 
+                        borderRadius: BorderRadius.circular(12),
+                      ), 
+                      child: const Icon(Icons.camera_alt_rounded, color: Colors.blue),
+                    ),
+                    title: const Text(
+                      'Take a Photo', 
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    ),
+                    onTap: () { 
+                      Navigator.pop(ctx); 
+                      _pickAndUploadImage(ImageSource.camera); 
+                    },
+                  ),
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(10), 
+                      decoration: BoxDecoration(
+                        color: Colors.blue.shade50, 
+                        borderRadius: BorderRadius.circular(12),
+                      ), 
+                      child: const Icon(Icons.photo_library_rounded, color: Colors.blue),
+                    ),
+                    title: const Text(
+                      'Choose from Gallery', 
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    ),
+                    onTap: () { 
+                      Navigator.pop(ctx); 
+                      _pickAndUploadImage(ImageSource.gallery); 
+                    },
+                  ),
+                  const Divider(height: 10),
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(10), 
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50, 
+                        borderRadius: BorderRadius.circular(12),
+                      ), 
+                      child: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+                    ),
+                    title: const Text(
+                      'Remove Photo', 
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Colors.red),
+                    ),
+                    onTap: () async { 
+                      Navigator.pop(ctx); 
+                      setState(() { 
+                        _currentProfilePicUrl = ''; 
+                      });
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setString('profilePic', '');
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Profile photo removed'), 
+                            backgroundColor: Colors.orange,
+                          )
+                        );
+                      }
+                    },
+                  ),
+                  const Divider(height: 10),
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(10), 
+                      child: const Icon(Icons.close_rounded, color: Colors.grey),
+                    ),
+                    title: const Text(
+                      'Cancel', 
+                      style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey),
+                    ),
+                    onTap: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndUploadImage(ImageSource source) async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(source: source, imageQuality: 50);
+
+    if (image != null) {
+      setState(() { 
+        _isLoading = true; 
+        _loadingStatusText = "Uploading photo..."; 
+      });
+      try {
+        var request = http.MultipartRequest('POST', Uri.parse('$serverBaseUrl/api/upload-profile/${widget.userId}'));
+        request.files.add(await http.MultipartFile.fromPath('profilePic', image.path));
+        
+        var streamedResponse = await request.send();
+        var response = await http.Response.fromStream(streamedResponse);
+
+        if (response.statusCode == 200) {
+          final responseData = jsonDecode(response.body);
+          setState(() { 
+            _currentProfilePicUrl = responseData['profilePicUrl']; 
+          });
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('profilePic', _currentProfilePicUrl);
+          
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Profile picture updated successfully!'), 
+                backgroundColor: Colors.green,
+              )
+            );
+          }
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Failed to upload image.'), 
+                backgroundColor: Colors.red,
+              )
+            );
+          }
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Network error: $e'), 
+              backgroundColor: Colors.red,
+            )
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() { 
+            _isLoading = false; 
+          });
+        }
+      }
+    }
+  }
+
   Future<void> _checkInitialStatus() async {
     try {
-      final response = await http.get(
-        Uri.parse('$serverBaseUrl/api/status/${widget.userId}'),
-      ).timeout(const Duration(seconds: 15));
-
+      final response = await http.get(Uri.parse('$serverBaseUrl/api/status/${widget.userId}')).timeout(const Duration(seconds: 15));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        setState(() {
-          _attendanceStatus = data['status'];
+        setState(() { 
+          _attendanceStatus = data['status']; 
         });
       }
-    } catch (e) {
-      setState(() { _attendanceStatus = 'Error'; });
+    } catch (e) { 
+      setState(() { 
+        _attendanceStatus = 'Error'; 
+      }); 
     }
   }
 
   Future<void> _fetchMonthlyAttendance() async {
     try {
-      final response = await http.get(
-        Uri.parse('$serverBaseUrl/api/attendance/${widget.userId}'),
-      ).timeout(const Duration(seconds: 15));
-
+      final response = await http.get(Uri.parse('$serverBaseUrl/api/attendance/${widget.userId}')).timeout(const Duration(seconds: 15));
       if (response.statusCode == 200) {
         final List<dynamic> records = jsonDecode(response.body);
         Set<DateTime> dates = {};
@@ -928,10 +1468,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             }
           }
         }
-
         if (mounted) {
           setState(() {
-            _presentDates = dates;
+            _presentDates = dates; 
             _presentDaysCount = dates.length;
             int daysPassed = now.day; 
             _attendancePercentage = daysPassed == 0 ? 0.0 : (_presentDaysCount / daysPassed) * 100.0;
@@ -939,8 +1478,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           });
         }
       }
-    } catch (e) {
-      debugPrint("Error fetching monthly stats: $e");
+    } catch (e) { 
+      debugPrint("Error fetching stats: $e"); 
     }
   }
 
@@ -952,69 +1491,66 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  // 🚀 BEAUTIFUL "OUT OF HOURS" DIALOG 🚀
   void _showOutOfHoursDialog() {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        elevation: 10,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)), 
+        elevation: 20, 
         backgroundColor: Colors.white,
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(28.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.lock_clock_rounded, size: 48, color: Colors.orange.shade600),
+                padding: const EdgeInsets.all(20), 
+                decoration: BoxDecoration(color: Colors.orange.shade50, shape: BoxShape.circle), 
+                child: Icon(Icons.lock_clock_rounded, size: 52, color: Colors.orange.shade600),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               const Text(
-                'Access Restricted',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.black87),
+                'Access Restricted', 
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.black87, letterSpacing: -0.5),
               ),
               const SizedBox(height: 12),
               const Text(
-                'Clock-in is currently unavailable outside of standard working hours.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: Colors.grey, height: 1.5),
+                'Clock-in is currently unavailable outside of standard working hours.', 
+                textAlign: TextAlign.center, 
+                style: TextStyle(fontSize: 15, color: Colors.black54, height: 1.5),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade200)
+                  color: Colors.grey.shade50, 
+                  borderRadius: BorderRadius.circular(16), 
+                  border: Border.all(color: Colors.grey.shade200),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.center, 
                   children: [
-                    Icon(Icons.schedule, size: 18, color: Colors.blue.shade700),
-                    const SizedBox(width: 8),
+                    Icon(Icons.schedule, size: 20, color: Colors.blue.shade700), 
+                    const SizedBox(width: 10), 
                     Text(
-                      '09:00 AM - 06:00 PM',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.blue.shade800),
-                    ),
+                      '09:00 AM - 06:00 PM', 
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.blue.shade800),
+                    )
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
               SizedBox(
-                width: double.infinity,
+                width: double.infinity, 
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: () => Navigator.of(ctx).pop(),
+                    backgroundColor: Theme.of(context).colorScheme.primary, 
+                    foregroundColor: Colors.white, 
+                    padding: const EdgeInsets.symmetric(vertical: 16), 
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), 
+                    elevation: 0,
+                  ), 
+                  onPressed: () => Navigator.of(ctx).pop(), 
                   child: const Text('Got it', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
@@ -1028,106 +1564,102 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _clockIn() async {
     setState(() { 
       _isLoading = true; 
-      _loadingStatusText = 'Fetching precise location...';
+      _loadingStatusText = 'Fetching precise location...'; 
     });
-    
     try {
       var status = await Permission.location.status;
-      if (status.isDenied) {
-        status = await Permission.location.request();
-      }
+      if (status.isDenied) status = await Permission.location.request();
+      
       if (status.isGranted) {
         setState(() { _loadingStatusText = 'Tracking & verifying...'; });
-
         Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
         
         setState(() { _loadingStatusText = 'Connecting to GeoPoint server...'; });
-
+        
         final response = await http.post(
-          Uri.parse('$serverBaseUrl/api/clock-in'),
+          Uri.parse('$serverBaseUrl/api/clock-in'), 
           headers: {'Content-Type': 'application/json; charset=UTF-8'},
-          body: jsonEncode({
-            'userId': widget.userId,
-            'latitude': position.latitude,
-            'longitude': position.longitude,
+          body: jsonEncode({ 
+            'userId': widget.userId, 
+            'latitude': position.latitude, 
+            'longitude': position.longitude 
           }),
         ).timeout(const Duration(seconds: 15));
-
+        
         final responseData = jsonDecode(response.body);
         if (!mounted) return;
         
-        if (response.statusCode == 201) {
+        if (response.statusCode == 201) { 
           _checkInitialStatus(); 
-          _showResultDialog('Success', responseData['message']);
+          _showResultDialog('Success', responseData['message']); 
           await _fetchMonthlyAttendance(); 
-        } 
-        // 🚀 Intercepting the specific Out of Hours error 🚀
-        else if (response.statusCode == 403 || (responseData['error'] != null && responseData['error'].toString().contains("operating hours"))) {
-          _showOutOfHoursDialog();
-        } else {
-          _showResultDialog('Clock-In Failed', responseData['error']);
+        } else if (response.statusCode == 403 || (responseData['error'] != null && responseData['error'].toString().contains("operating hours"))) { 
+          _showOutOfHoursDialog(); 
+        } else { 
+          _showResultDialog('Clock-In Failed', responseData['error']); 
         }
-      } else {
-        _showResultDialog('Permission Denied', 'Location permission is required to clock in.');
+      } else { 
+        _showResultDialog('Permission Denied', 'Location permission is required to clock in.'); 
       }
-    } on TimeoutException catch (_) {
-      if (!mounted) return;
+    } on TimeoutException catch (_) { 
+      if (!mounted) return; 
       _showResultDialog('Timeout Error', 'The server took too long to respond.');
-    } catch (e) {
-      if (!mounted) return;
+    } catch (e) { 
+      if (!mounted) return; 
       _showResultDialog('Connection Error', 'Could not connect to the server.');
-    } finally {
-      if (mounted) { setState(() { _isLoading = false; }); }
+    } finally { 
+      if (mounted) { 
+        setState(() { _isLoading = false; }); 
+      } 
     }
   }
 
   Future<void> _clockOut() async {
     setState(() { 
       _isLoading = true; 
-      _loadingStatusText = 'Capturing final location...';
+      _loadingStatusText = 'Capturing final location...'; 
     });
-
     try {
       var status = await Permission.location.status;
-      if (status.isDenied) {
-        status = await Permission.location.request();
-      }
+      if (status.isDenied) status = await Permission.location.request();
+      
       if (status.isGranted) {
         setState(() { _loadingStatusText = 'Processing clock-out request...'; });
-        
         Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
         
         final response = await http.post(
-          Uri.parse('$serverBaseUrl/api/clock-out'),
+          Uri.parse('$serverBaseUrl/api/clock-out'), 
           headers: {'Content-Type': 'application/json; charset=UTF-8'},
-          body: jsonEncode({
-            'userId': widget.userId,
-            'latitude': position.latitude,
-            'longitude': position.longitude,
+          body: jsonEncode({ 
+            'userId': widget.userId, 
+            'latitude': position.latitude, 
+            'longitude': position.longitude 
           }),
         ).timeout(const Duration(seconds: 15));
-
+        
         final responseData = jsonDecode(response.body);
         if (!mounted) return;
-
-        if (response.statusCode == 200) {
-          setState(() { _attendanceStatus = 'Checked Out'; });
-          _showResultDialog('Success', responseData['message']);
+        
+        if (response.statusCode == 200) { 
+          setState(() { _attendanceStatus = 'Checked Out'; }); 
+          _showResultDialog('Success', responseData['message']); 
           await _fetchMonthlyAttendance(); 
-        } else {
-          _showResultDialog('Clock-Out Failed', responseData['error']);
+        } else { 
+          _showResultDialog('Clock-Out Failed', responseData['error']); 
         }
-      } else {
-        _showResultDialog('Permission Denied', 'Location permission is required to clock out.');
+      } else { 
+        _showResultDialog('Permission Denied', 'Location permission is required to clock out.'); 
       }
-    } on TimeoutException catch (_) {
-      if (!mounted) return;
+    } on TimeoutException catch (_) { 
+      if (!mounted) return; 
       _showResultDialog('Timeout Error', 'The server took too long to respond.');
-    } catch (e) {
-      if (!mounted) return;
+    } catch (e) { 
+      if (!mounted) return; 
       _showResultDialog('Connection Error', 'Could not connect to the server.');
-    } finally {
-      if (mounted) { setState(() { _isLoading = false; }); }
+    } finally { 
+      if (mounted) { 
+        setState(() { _isLoading = false; }); 
+      } 
     }
   }
 
@@ -1135,12 +1667,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        content: Text(message),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(
+          title, 
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 22, letterSpacing: -0.5),
+        ),
+        content: Text(
+          message, 
+          style: const TextStyle(fontSize: 15, color: Colors.black87, height: 1.4),
+        ),
         actions: <Widget>[
-          TextButton(
-            child: const Text('Okay'),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary, 
+              foregroundColor: Colors.white, 
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('Okay', style: TextStyle(fontWeight: FontWeight.bold)),
             onPressed: () => Navigator.of(ctx).pop(),
           )
         ],
@@ -1148,24 +1691,114 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void _logout(BuildContext context) {
+  void _showHRConnectDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)), 
+        elevation: 20, 
+        backgroundColor: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(28.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20), 
+                decoration: BoxDecoration(color: Colors.blue.shade50, shape: BoxShape.circle), 
+                child: Icon(Icons.support_agent_rounded, size: 52, color: Colors.blue.shade700),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Connect HR', 
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -0.5),
+              ),
+              const SizedBox(height: 20),
+              Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade200), 
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(8), 
+                        decoration: BoxDecoration(
+                          color: Colors.blueGrey.shade50, 
+                          borderRadius: BorderRadius.circular(10),
+                        ), 
+                        child: const Icon(Icons.email_outlined, color: Colors.blue),
+                      ), 
+                      title: const Text('Email Support', style: TextStyle(fontWeight: FontWeight.w600)), 
+                      subtitle: const Text('hr@geopoint.com'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(8), 
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade50, 
+                          borderRadius: BorderRadius.circular(10),
+                        ), 
+                        child: const Icon(Icons.phone_outlined, color: Colors.green),
+                      ), 
+                      title: const Text('Call Admin', style: TextStyle(fontWeight: FontWeight.w600)), 
+                      subtitle: const Text('+91 98765 43210'),
+                    ),
+                  ]
+                )
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity, 
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blueGrey.shade900, 
+                    foregroundColor: Colors.white, 
+                    padding: const EdgeInsets.symmetric(vertical: 16), 
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ), 
+                  onPressed: () => Navigator.pop(ctx), 
+                  child: const Text('Close Window', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        )
+      )
+    );
+  }
+
+  Future<void> _logout(BuildContext context) async {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: const Text('Are you sure you want to log out?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text('Secure Logout', style: TextStyle(fontWeight: FontWeight.w900)),
+        content: const Text(
+          'Are you sure you want to end your session?', 
+          style: TextStyle(fontSize: 15),
+        ),
         actions: [
           TextButton(
-            child: const Text('Cancel'),
+            child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)), 
             onPressed: () => Navigator.of(ctx).pop(),
           ),
-          TextButton(
-            child: const Text('Logout', style: TextStyle(color: Colors.red)),
-            onPressed: () {
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent, 
+              foregroundColor: Colors.white, 
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
+            onPressed: () async {
+              final prefs = await SharedPreferences.getInstance(); 
+              await prefs.clear();
+              if (!context.mounted) return;
               Navigator.of(ctx).pop();
               Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (context) => const LoginScreen()),
+                MaterialPageRoute(builder: (context) => const LoginScreen()), 
                 (Route<dynamic> route) => false,
               );
             },
@@ -1175,356 +1808,749 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final bool isCheckedIn = _attendanceStatus == 'Checked In' || _attendanceStatus == 'Late';
-    final bool isSunday = DateTime.now().weekday == DateTime.monday; // Current logic
-
-    // 🚀 STRICT 9-TO-6 TIME LOCK LOGIC 🚀
-    final int currentHour = DateTime.now().hour;
-    // Check if current time is between 9 AM (9) and 6 PM (18)
-    final bool isWithinOperatingHours = (currentHour >= 9 && currentHour < 18); 
-
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor, 
-      appBar: AppBar(
-        title: Text('Welcome, ${widget.fullName}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        surfaceTintColor: Colors.transparent,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.history),
-            tooltip: 'Attendance History',
-            onPressed: () {
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (context) => AttendanceHistoryScreen(userId: widget.userId),
-              ));
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.calendar_today),
-            tooltip: 'Leave Requests',
-            onPressed: () {
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (context) => LeaveHistoryScreen(userId: widget.userId),
-              ));
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.redAccent),
-            tooltip: 'Logout',
-            onPressed: () => _logout(context),
-          ),
-        ],
+  Widget _buildDrawerItem({
+    required IconData icon, 
+    required String title, 
+    required VoidCallback onTap, 
+    bool isLogout = false
+  }) {
+    return ListTile(
+      leading: Icon(
+        icon, 
+        color: isLogout ? Colors.redAccent : Colors.blueGrey.shade600, 
+        size: 22,
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  _currentTime,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 48, 
-                    color: Theme.of(context).colorScheme.primary,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))
-                  ]
-                ),
-                child: Text(
-                  _currentDate,
-                  style: const TextStyle(fontSize: 16, color: Colors.grey, fontWeight: FontWeight.w500),
-                ),
-              ),
-              const SizedBox(height: 24),
-              
-              Card(
-                elevation: 0,
-                color: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.grey.shade200, width: 1)),
-                child: Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        height: 80, width: 80,
-                        child: Stack(
-                          children: [
-                            PieChart(
-                              PieChartData(
-                                sectionsSpace: 0,
-                                centerSpaceRadius: 32,
-                                startDegreeOffset: 270,
-                                sections: [
-                                  PieChartSectionData(
-                                    color: Colors.green.shade500,
-                                    value: _attendancePercentage,
-                                    radius: 8,
-                                    showTitle: false,
-                                  ),
-                                  PieChartSectionData(
-                                    color: Colors.grey.shade100,
-                                    value: 100 - _attendancePercentage,
-                                    radius: 8,
-                                    showTitle: false,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Center(
-                              child: Text(
-                                '${_attendancePercentage.toInt()}%', 
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)
-                              ),
-                            )
-                          ]
-                        )
-                      ),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('Monthly Attendance', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
-                            const SizedBox(height: 6),
-                            Text('$_presentDaysCount out of ${DateTime.now().day} days present', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
-                          ]
-                        )
-                      )
-                    ]
-                  )
-                )
-              ),
-              const SizedBox(height: 16),
+      title: Text(
+        title, 
+        style: TextStyle(
+          fontWeight: FontWeight.w600, 
+          color: isLogout ? Colors.redAccent : Colors.blueGrey.shade800, 
+          fontSize: 15,
+        ),
+      ),
+      onTap: onTap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+      hoverColor: Colors.blue.shade50,
+    );
+  }
 
-              Card(
-                elevation: 0,
-                color: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.grey.shade200, width: 1)),
-                child: Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: TableCalendar(
-                    firstDay: DateTime.utc(DateTime.now().year, DateTime.now().month, 1),
-                    lastDay: DateTime.utc(DateTime.now().year, DateTime.now().month + 1, 0),
-                    focusedDay: _focusedDay,
-                    calendarFormat: CalendarFormat.week,
-                    headerStyle: const HeaderStyle(
-                      formatButtonVisible: false, 
-                      titleCentered: true,
-                      titleTextStyle: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)
-                    ),
-                    calendarStyle: CalendarStyle(
-                      todayDecoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary.withOpacity(0.1), 
-                        shape: BoxShape.circle
-                      ),
-                      todayTextStyle: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
-                    ),
-                    calendarBuilders: CalendarBuilders(
-                      markerBuilder: (context, day, events) {
-                        if (_presentDates.any((d) => isSameDay(d, day))) {
-                          return Positioned(
-                            bottom: 6,
-                            child: Container(
-                              width: 6, height: 6,
-                              decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.green),
-                            ),
-                          );
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-              
-              if (!isSunday)
+  Widget _buildDrawer() {
+    return Drawer(
+      backgroundColor: Colors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
+            decoration: const BoxDecoration(
+              color: Color(0xFF0F172A),
+            ), 
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween, 
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 12, height: 12,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: isCheckedIn ? Colors.green : Colors.orange),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Status: $_attendanceStatus',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: isCheckedIn ? Colors.green.shade700 : Colors.orange.shade700,
+                    GestureDetector(
+                      onTap: _showProfilePicOptions, 
+                      child: Stack(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle, 
+                              border: Border.all(color: Colors.blue.shade500, width: 2),
+                            ),
+                            child: CircleAvatar(
+                              radius: 36, 
+                              backgroundColor: Colors.white,
+                              backgroundImage: _getFullProfilePicUrl().isNotEmpty 
+                                  ? NetworkImage(_getFullProfilePicUrl()) 
+                                  : null,
+                              child: _getFullProfilePicUrl().isEmpty 
+                                  ? const Icon(Icons.person_rounded, size: 44, color: Color(0xFF2563EB)) 
+                                  : null,
+                            ),
+                          ),
+                          Positioned(
+                            bottom: 0, 
+                            right: 0, 
+                            child: Container(
+                              padding: const EdgeInsets.all(6), 
+                              decoration: BoxDecoration(
+                                color: Colors.blue.shade600, 
+                                shape: BoxShape.circle, 
+                                border: Border.all(color: const Color(0xFF0F172A), width: 2),
+                              ), 
+                              child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 12),
+                            ),
+                          )
+                        ],
                       ),
                     ),
                   ],
                 ),
-              
-              const SizedBox(height: 16),
-              
-              if (isSunday)
-                Card(
-                  elevation: 0,
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    side: BorderSide(color: Colors.orange.shade100, width: 1)
+                const SizedBox(height: 16),
+                Text(
+                  widget.fullName, 
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800, 
+                    fontSize: 20, 
+                    color: Colors.white, 
+                    letterSpacing: -0.5,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(32.0),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  widget.email, 
+                  style: const TextStyle(
+                    color: Colors.white60, 
+                    fontSize: 13, 
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), 
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade500.withOpacity(0.2), 
+                    borderRadius: BorderRadius.circular(8),
+                  ), 
+                  child: const Text(
+                    'Verified Employee', 
+                    style: TextStyle(
+                      color: Colors.blueAccent, 
+                      fontSize: 11, 
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                )
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              children: [
+                _buildDrawerItem(
+                  icon: Icons.dashboard_rounded, 
+                  title: 'Home Dashboard', 
+                  onTap: () => Navigator.pop(context),
+                ),
+                _buildDrawerItem(
+                  icon: Icons.person_outline_rounded, 
+                  title: 'My Profile', 
+                  onTap: () { 
+                    Navigator.pop(context); 
+                    Navigator.of(context).push(MaterialPageRoute(
+                      builder: (context) => ProfileScreen(
+                        fullName: widget.fullName, 
+                        email: widget.email, 
+                        userId: widget.userId, 
+                        profilePicUrl: _getFullProfilePicUrl(),
+                      )
+                    )); 
+                  },
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(24, 24, 24, 8), 
+                  child: Text(
+                    'ATTENDANCE & LEAVES', 
+                    style: TextStyle(
+                      fontSize: 11, 
+                      fontWeight: FontWeight.w800, 
+                      color: Colors.grey, 
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+                _buildDrawerItem(
+                  icon: Icons.history_rounded, 
+                  title: 'History Logs', 
+                  onTap: () { 
+                    Navigator.pop(context); 
+                    Navigator.of(context).push(MaterialPageRoute(
+                      builder: (context) => AttendanceHistoryScreen(userId: widget.userId),
+                    )); 
+                  },
+                ),
+                _buildDrawerItem(
+                  icon: Icons.event_note_rounded, 
+                  title: 'Leave Requests', 
+                  onTap: () { 
+                    Navigator.pop(context); 
+                    Navigator.of(context).push(MaterialPageRoute(
+                      builder: (context) => LeaveHistoryScreen(userId: widget.userId),
+                    )); 
+                  },
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(24, 24, 24, 8), 
+                  child: Text(
+                    'SUPPORT & SETTINGS', 
+                    style: TextStyle(
+                      fontSize: 11, 
+                      fontWeight: FontWeight.w800, 
+                      color: Colors.grey, 
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+                _buildDrawerItem(
+                  icon: Icons.support_agent_rounded, 
+                  title: 'Connect HR', 
+                  onTap: () { 
+                    Navigator.pop(context); 
+                    _showHRConnectDialog(); 
+                  },
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            child: Column(
+              children: [
+                _buildDrawerItem(
+                  icon: Icons.logout_rounded, 
+                  title: 'Secure Logout', 
+                  isLogout: true, 
+                  onTap: () { 
+                    Navigator.pop(context); 
+                    _logout(context); 
+                  },
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'GeoPoint Version 1.0.0', 
+                  style: TextStyle(
+                    color: Colors.grey, 
+                    fontSize: 11, 
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              ],
+            ),
+          )
+        ],
+      ),
+    );
+  }
+
+  // 🚀 SINGLE PAGE COMPACT DASHBOARD 🚀
+  @override
+  Widget build(BuildContext context) {
+    final bool isCheckedIn = _attendanceStatus == 'Checked In' || _attendanceStatus == 'Late';
+    final bool isSunday = DateTime.now().weekday == DateTime.sunday; 
+    final int currentHour = DateTime.now().hour;
+    
+    // STRICT TIME LOCK ENABLED (9:00 AM to 5:59 PM)
+    final bool isWithinOperatingHours = (currentHour >= 9 && currentHour < 18); 
+
+    return Scaffold(
+      drawer: _buildDrawer(), 
+      appBar: AppBar(
+        title: Text(
+          'Hi, ${_getFirstName()}', 
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, letterSpacing: -0.5),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: GestureDetector(
+              onTap: _showProfilePicOptions,
+              child: CircleAvatar(
+                radius: 18, 
+                backgroundColor: Colors.grey.shade100, 
+                backgroundImage: _getFullProfilePicUrl().isNotEmpty ? NetworkImage(_getFullProfilePicUrl()) : null, 
+                child: _getFullProfilePicUrl().isEmpty ? Icon(Icons.person_rounded, color: Colors.grey.shade500) : null,
+              ),
+            ),
+          )
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // 1. Date & Time Row (Compact side-by-side)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white, 
+                      borderRadius: BorderRadius.circular(20), 
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Text(
+                      _currentDate, 
+                      style: const TextStyle(fontSize: 13, color: Colors.black54, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Text(
+                    _currentTime, 
+                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 32, color: Color(0xFF1E3A8A), letterSpacing: -1),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              
+              // 2. Animated Clock-in Button (Scaled down)
+              if (isSunday)
+                Container(
+                  width: double.infinity, 
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50, 
+                    borderRadius: BorderRadius.circular(24), 
+                    border: Border.all(color: Colors.orange.shade100),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16), 
+                        decoration: BoxDecoration(
+                          color: Colors.white, 
+                          shape: BoxShape.circle, 
+                          boxShadow: [
+                            BoxShadow(color: Colors.orange.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 5))
+                          ]
+                        ), 
+                        child: Icon(Icons.beach_access_rounded, size: 48, color: Colors.orange.shade400),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Happy Sunday!', 
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.orange.shade800),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Take a deep breath and relax.', 
+                        textAlign: TextAlign.center, 
+                        style: TextStyle(fontSize: 13, color: Colors.black54, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                )
+              else if (_isLoading)
+                 Container(
+                    height: 160, 
+                    alignment: Alignment.center,
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(36),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Colors.orange.shade100, Colors.orange.shade50],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(color: Colors.orange.withOpacity(0.15), blurRadius: 20, offset: const Offset(0, 10))
-                            ]
-                          ),
-                          child: Icon(Icons.beach_access_rounded, size: 80, color: Colors.orange.shade600),
-                        ),
-                        const SizedBox(height: 32),
-                        Text(
-                          'Happy Sunday! 🌴',
-                          style: TextStyle(
-                            fontSize: 28, 
-                            fontWeight: FontWeight.w800, 
-                            color: Colors.orange.shade700,
-                            letterSpacing: -0.5
-                          ),
+                        const SizedBox(
+                          width: 40, 
+                          height: 40, 
+                          child: CircularProgressIndicator(strokeWidth: 4),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'Take a deep breath, relax, and enjoy your well-deserved day off.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 15, color: Colors.grey, height: 1.6, fontWeight: FontWeight.w500),
+                        Text(
+                          _loadingStatusText, 
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black54),
                         ),
                       ],
                     ),
-                  ),
-                )
-              else 
-                _isLoading
-                    ? Column(
+                 )
+              else
+                GestureDetector(
+                  onTap: (!isWithinOperatingHours && !isCheckedIn) ? _showOutOfHoursDialog : _handleAttendance,
+                  child: Container(
+                    width: 170, 
+                    height: 170, // Reduced from 220
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: (!isWithinOperatingHours && !isCheckedIn) 
+                            ? [Colors.grey.shade300, Colors.grey.shade500] 
+                            : isCheckedIn 
+                                ? [Colors.red.shade400, Colors.red.shade600] 
+                                : [const Color(0xFF10B981), const Color(0xFF047857)],
+                        begin: Alignment.topLeft, 
+                        end: Alignment.bottomRight,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: (!isWithinOperatingHours && !isCheckedIn) 
+                              ? Colors.grey.withOpacity(0.3) 
+                              : (isCheckedIn ? Colors.red : Colors.green).withOpacity(0.4),
+                          spreadRadius: 6, 
+                          blurRadius: 20, 
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const SizedBox(height: 20,),
-                          SizedBox(
-                            width: 80,
-                            height: 80,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 6,
-                              valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
+                          Icon(
+                            (!isWithinOperatingHours && !isCheckedIn) 
+                                ? Icons.lock_rounded 
+                                : (isCheckedIn ? Icons.logout_rounded : Icons.fingerprint_rounded), 
+                            color: Colors.white, 
+                            size: 42,
+                          ), // Reduced size
+                          const SizedBox(height: 8),
                           Text(
-                            _loadingStatusText,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
+                            (!isWithinOperatingHours && !isCheckedIn) ? 'LOCKED' : (isCheckedIn ? 'CLOCK OUT' : 'CLOCK IN'),
+                            style: const TextStyle(
+                              color: Colors.white, 
+                              fontSize: 20, 
+                              fontWeight: FontWeight.w900, 
+                              letterSpacing: 1.2,
+                            ), // Reduced size
                           ),
-                        ],
-                      )
-                    : Column(
-                        children: [
-                          GestureDetector(
-                            // 🚀 SMART TAP LOGIC WITH NEW DIALOG 🚀
-                            onTap: (!isWithinOperatingHours && !isCheckedIn) 
-                                ? _showOutOfHoursDialog 
-                                : _handleAttendance,
-                            child: Container(
-                              margin: const EdgeInsets.only(top: 10),
-                              width: 170, 
-                              height: 170,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  // Grey color if locked
-                                  colors: (!isWithinOperatingHours && !isCheckedIn)
-                                      ? [Colors.grey.shade400, Colors.grey.shade600]
-                                      : isCheckedIn
-                                          ? [Colors.red.shade400, Colors.red.shade600]
-                                          : [const Color(0xFF34A853), const Color(0xFF188038)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: (!isWithinOperatingHours && !isCheckedIn)
-                                        ? Colors.grey.withOpacity(0.4)
-                                        : (isCheckedIn ? Colors.red.shade400 : const Color(0xFF34A853)).withOpacity(0.4),
-                                    spreadRadius: 4,
-                                    blurRadius: 24,
-                                    offset: const Offset(0, 10),
-                                  ),
-                                ],
-                              ),
-                              child: Center(
-                                child: Text(
-                                  (!isWithinOperatingHours && !isCheckedIn) ? 'Locked' : (isCheckedIn ? 'Clock Out' : 'Clock In'),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.5
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Warning Text if locked
-                          if (!isWithinOperatingHours && !isCheckedIn) ...[
-                            const SizedBox(height: 16),
-                            const Text('Operating Hours: 09:00 AM - 06:00 PM', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600, fontSize: 14)),
-                          ]
                         ],
                       ),
-              const SizedBox(height: 24),
-              if (!_isLoading && !isSunday) 
-                OutlinedButton.icon(
-                    onPressed: () {
-                          Navigator.of(context).push(MaterialPageRoute(
-                            builder: (context) => ApplyLeaveScreen(userId: widget.userId),
-                        ));
-                    },
-                    icon: const Icon(Icons.send_rounded, size: 18),
-                    label: const Text('Request Leave', style: TextStyle(fontWeight: FontWeight.w600)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.primary,
-                      side: BorderSide(color: Theme.of(context).colorScheme.primary.withOpacity(0.3), width: 1.5),
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      backgroundColor: Colors.white,
                     ),
+                  ),
+                ),
+
+              const SizedBox(height: 20),
+
+              // 3. Status Bar
+              if (!isSunday && !isWithinOperatingHours && !isCheckedIn && !_isLoading)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), 
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50, 
+                    borderRadius: BorderRadius.circular(12),
+                  ), 
+                  child: Text(
+                    'Operating Hours: 09:00 AM - 06:00 PM', 
+                    style: TextStyle(
+                      color: Colors.red.shade700, 
+                      fontWeight: FontWeight.w700, 
+                      fontSize: 12,
+                    ),
+                  ),
                 )
+              else if (!isSunday && !_isLoading && isWithinOperatingHours)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isCheckedIn ? Colors.green.shade50 : Colors.orange.shade50, 
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8, 
+                        height: 8, 
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle, 
+                          color: isCheckedIn ? Colors.green : Colors.orange,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Current Status: $_attendanceStatus', 
+                        style: TextStyle(
+                          fontSize: 13, 
+                          fontWeight: FontWeight.w800, 
+                          color: isCheckedIn ? Colors.green.shade800 : Colors.orange.shade800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              const SizedBox(height: 24),
+              
+              // 4. Side-by-Side Cards (Analytics & Calendar)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Analytics Mini Card
+                  Expanded(
+                    flex: 4,
+                    child: Card(
+                      elevation: 0, 
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20), 
+                        side: BorderSide(color: Colors.grey.shade200),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 8.0),
+                        child: Column(
+                          children: [
+                            const Text(
+                              'Attendance', 
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.black87),
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              height: 60, 
+                              width: 60,
+                              child: Stack(
+                                children: [
+                                  PieChart(
+                                    PieChartData(
+                                      sectionsSpace: 0, 
+                                      centerSpaceRadius: 24, 
+                                      startDegreeOffset: 270, 
+                                      sections: [
+                                        PieChartSectionData(
+                                          color: const Color(0xFF10B981), 
+                                          value: _attendancePercentage, 
+                                          radius: 6, 
+                                          showTitle: false,
+                                        ),
+                                        PieChartSectionData(
+                                          color: Colors.grey.shade100, 
+                                          value: 100 - _attendancePercentage, 
+                                          radius: 6, 
+                                          showTitle: false,
+                                        ),
+                                      ]
+                                    )
+                                  ),
+                                  Center(
+                                    child: Text(
+                                      '${_attendancePercentage.toInt()}%', 
+                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                                    ),
+                                  )
+                                ]
+                              )
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              '$_presentDaysCount / ${DateTime.now().day} days', 
+                              style: const TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w700),
+                            ),
+                          ]
+                        )
+                      )
+                    )
+                  ),
+                  const SizedBox(width: 12),
+                  // Compact Weekly Calendar
+                  Expanded(
+                    flex: 6,
+                    child: Card(
+                      elevation: 0, 
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20), 
+                        side: BorderSide(color: Colors.grey.shade200),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: TableCalendar(
+                          firstDay: DateTime.utc(DateTime.now().year, DateTime.now().month, 1),
+                          lastDay: DateTime.utc(DateTime.now().year, DateTime.now().month + 1, 0),
+                          focusedDay: _focusedDay,
+                          calendarFormat: CalendarFormat.week,
+                          rowHeight: 38, // Very compact
+                          headerStyle: const HeaderStyle(
+                            formatButtonVisible: false, 
+                            leftChevronVisible: false, 
+                            rightChevronVisible: false, 
+                            titleCentered: true, 
+                            titleTextStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 13), 
+                            headerMargin: EdgeInsets.only(bottom: 4),
+                          ),
+                          daysOfWeekStyle: const DaysOfWeekStyle(
+                            weekdayStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.bold), 
+                            weekendStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.redAccent),
+                          ),
+                          calendarStyle: CalendarStyle(
+                            cellMargin: const EdgeInsets.all(2),
+                            todayDecoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.1), 
+                              shape: BoxShape.circle,
+                            ),
+                            todayTextStyle: TextStyle(
+                              color: Theme.of(context).colorScheme.primary, 
+                              fontWeight: FontWeight.w800, 
+                              fontSize: 12,
+                            ),
+                            defaultTextStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                            weekendTextStyle: const TextStyle(fontWeight: FontWeight.w600, color: Colors.redAccent, fontSize: 12),
+                          ),
+                          calendarBuilders: CalendarBuilders(
+                            markerBuilder: (context, day, events) {
+                              if (_presentDates.any((d) => isSameDay(d, day))) {
+                                return Positioned(
+                                  bottom: 4, 
+                                  child: Container(
+                                    width: 4, 
+                                    height: 4, 
+                                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF10B981)),
+                                  ),
+                                );
+                              }
+                              return null;
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+
+              // 5. Request Time Off Button
+              if (!_isLoading && !isSunday) 
+                SizedBox(
+                  width: double.infinity,
+                  height: 54, // Fixed compact height
+                  child: OutlinedButton.icon(
+                      onPressed: () { 
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (context) => ApplyLeaveScreen(userId: widget.userId)),
+                        ); 
+                      },
+                      icon: const Icon(Icons.flight_takeoff_rounded, size: 18),
+                      label: const Text(
+                        'Request Time Off', 
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        side: BorderSide(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.3), 
+                          width: 1.5,
+                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        backgroundColor: Colors.blue.shade50.withOpacity(0.4),
+                      ),
+                  ),
+                ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+// ==========================================
+// --- 🚀 PROFILE SCREEN ---
+// ==========================================
+class ProfileScreen extends StatelessWidget {
+  final String fullName;
+  final String email;
+  final int userId;
+  final String profilePicUrl;
+
+  const ProfileScreen({
+    super.key, 
+    required this.fullName, 
+    required this.email, 
+    required this.userId, 
+    required this.profilePicUrl,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(title: const Text('My Profile')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle, 
+                  gradient: LinearGradient(
+                    colors: [Colors.blue.shade400, Colors.indigo.shade600],
+                  ),
+                ),
+                child: CircleAvatar(
+                  radius: 64, 
+                  backgroundColor: Colors.white,
+                  backgroundImage: profilePicUrl.isNotEmpty ? NetworkImage(profilePicUrl) : null,
+                  child: profilePicUrl.isEmpty 
+                      ? const Icon(Icons.person_rounded, size: 70, color: Color(0xFF2563EB)) 
+                      : null,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              fullName, 
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.black87, letterSpacing: -0.5),
+            ),
+            Text(
+              email, 
+              style: TextStyle(fontSize: 15, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 40),
+            Card(
+              elevation: 0, 
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24), 
+                side: BorderSide(color: Colors.grey.shade200),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    _buildInfoRow(Icons.badge_rounded, 'Employee ID', 'EMP-${userId.toString().padLeft(4, '0')}'),
+                    const Divider(height: 32, thickness: 1, color: Color(0xFFF1F5F9)),
+                    _buildInfoRow(Icons.work_rounded, 'Designation', 'Staff Member'),
+                  ],
+                ),
+              ),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12), 
+          decoration: BoxDecoration(
+            color: Colors.blue.shade50, 
+            borderRadius: BorderRadius.circular(16),
+          ), 
+          child: Icon(icon, color: Colors.blue.shade700, size: 24),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label, 
+                style: TextStyle(
+                  color: Colors.grey.shade500, 
+                  fontSize: 13, 
+                  fontWeight: FontWeight.w700, 
+                  textBaseline: TextBaseline.alphabetic,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value, 
+                style: const TextStyle(color: Colors.black87, fontSize: 17, fontWeight: FontWeight.w900),
+              ),
+            ],
+          ),
+        )
+      ],
     );
   }
 }
@@ -1535,6 +2561,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 class AttendanceHistoryScreen extends StatefulWidget {
   final int userId;
   const AttendanceHistoryScreen({super.key, required this.userId});
+  
   @override
   State<AttendanceHistoryScreen> createState() => _AttendanceHistoryScreenState();
 }
@@ -1550,116 +2577,118 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
 
   Future<List<dynamic>> _fetchAttendanceHistory() async {
     final response = await http.get(
-      Uri.parse('$serverBaseUrl/api/attendance/${widget.userId}'),
+      Uri.parse('$serverBaseUrl/api/attendance/${widget.userId}')
     ).timeout(const Duration(seconds: 15));
-
+    
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     } else {
-      throw Exception('Failed to load attendance history');
+      throw Exception('Failed to load history');
     }
   }
 
   String _formatHistoryDate(String? isoString) {
     if (isoString == null) return 'N/A';
-    final DateTime dateTime = DateTime.parse(isoString).toLocal();
-    return DateFormat('EEEE, d MMMM yyyy').format(dateTime);
+    return DateFormat('EEEE, d MMMM yyyy').format(DateTime.parse(isoString).toLocal());
   }
 
   String _formatHistoryTime(String? isoString) {
     if (isoString == null) return 'N/A';
-    final DateTime dateTime = DateTime.parse(isoString).toLocal();
-    return DateFormat('hh:mm a').format(dateTime);
+    return DateFormat('hh:mm a').format(DateTime.parse(isoString).toLocal());
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: const Text('Attendance History', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent, 
-        elevation: 0.5,
-      ),
+      appBar: AppBar(title: const Text('Attendance Logs')),
       body: FutureBuilder<List<dynamic>>(
         future: _attendanceRecords,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return ListView.builder(
-              padding: const EdgeInsets.all(16.0),
-              itemCount: 5,
+              padding: const EdgeInsets.all(20.0), 
+              itemCount: 5, 
               itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.only(bottom: 16.0),
+                padding: const EdgeInsets.only(bottom: 20.0),
                 child: Row(
                   children: [
-                    _buildSkeleton(width: 50, height: 50, shape: BoxShape.circle),
-                    const SizedBox(width: 16),
+                    _buildSkeleton(width: 50, height: 50, shape: BoxShape.circle), 
+                    const SizedBox(width: 16), 
                     Expanded(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start, 
                         children: [
-                          _buildSkeleton(width: double.infinity, height: 20, shape: BoxShape.rectangle),
-                          const SizedBox(height: 8),
-                          _buildSkeleton(width: 150, height: 16, shape: BoxShape.rectangle),
-                        ],
-                      ),
-                    ),
-                  ],
+                          _buildSkeleton(width: double.infinity, height: 20, shape: BoxShape.rectangle), 
+                          const SizedBox(height: 8), 
+                          _buildSkeleton(width: 150, height: 16, shape: BoxShape.rectangle)
+                        ]
+                      )
+                    )
+                  ]
                 ),
               ),
             );
           } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)));
+            return Center(
+              child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)),
+            );
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No attendance records found.', style: TextStyle(color: Colors.grey)));
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center, 
+                children: [
+                  Icon(Icons.history_rounded, size: 64, color: Colors.grey.shade300), 
+                  const SizedBox(height: 16), 
+                  Text(
+                    'No records found.', 
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 16, fontWeight: FontWeight.bold),
+                  )
+                ]
+              )
+            );
           } else {
             final records = snapshot.data!;
             return ListView.builder(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(20.0), 
               itemCount: records.length,
               itemBuilder: (context, index) {
                 final record = records[index];
                 return Card(
                   elevation: 0, 
-                  color: Colors.white,
+                  color: Colors.white, 
                   margin: const EdgeInsets.only(bottom: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: BorderSide(color: Colors.grey.shade200), 
+                    borderRadius: BorderRadius.circular(24), 
+                    side: BorderSide(color: Colors.grey.shade200),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(20.0),
+                    padding: const EdgeInsets.all(24.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _formatHistoryDate(record['clock_in_time']),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                            color: Colors.black87
-                          ),
+                          _formatHistoryDate(record['clock_in_time']), 
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.black87, letterSpacing: -0.5),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
                               child: _buildTimeColumn(
                                 title: 'Clock In', 
-                                icon: Icons.login_rounded,
+                                icon: Icons.login_rounded, 
                                 time: _formatHistoryTime(record['clock_in_time']), 
-                                timeColor: Colors.green.shade700
+                                timeColor: const Color(0xFF10B981),
                               ),
                             ),
                             Container(width: 1, height: 40, color: Colors.grey.shade200),
                             Expanded(
                               child: _buildTimeColumn(
                                 title: 'Clock Out', 
-                                icon: Icons.logout_rounded,
+                                icon: Icons.logout_rounded, 
                                 time: _formatHistoryTime(record['clock_out_time']), 
-                                timeColor: Colors.red.shade700
+                                timeColor: Colors.red.shade500,
                               ),
                             ),
                           ],
@@ -1676,20 +2705,28 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
     );
   }
 
-  Widget _buildTimeColumn({required String title, required IconData icon, required String time, required Color timeColor}) {
+  Widget _buildTimeColumn({
+    required String title, 
+    required IconData icon, 
+    required String time, 
+    required Color timeColor
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center, 
           children: [
-            Icon(icon, size: 14, color: Colors.grey.shade500),
-            const SizedBox(width: 4),
-            Text(title, style: const TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w500)),
-          ],
+            Icon(icon, size: 14, color: Colors.grey.shade400), 
+            const SizedBox(width: 6), 
+            Text(title, style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w700)),
+          ]
         ),
-        const SizedBox(height: 6),
-        Text(time, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: timeColor, letterSpacing: -0.5)),
+        const SizedBox(height: 8),
+        Text(
+          time, 
+          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: timeColor, letterSpacing: -0.5),
+        ),
       ],
     );
   }
@@ -1701,7 +2738,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
 class ApplyLeaveScreen extends StatefulWidget {
   final int userId;
   const ApplyLeaveScreen({super.key, required this.userId});
-
+  
   @override
   State<ApplyLeaveScreen> createState() => _ApplyLeaveScreenState();
 }
@@ -1714,29 +2751,27 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
 
   Future<void> _selectDate(BuildContext context, bool isStartDate) async {
     final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
+      context: context, 
+      initialDate: DateTime.now(), 
+      firstDate: DateTime.now(), 
       lastDate: DateTime(2101),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: Theme.of(context).colorScheme.primary,
-              onPrimary: Colors.white,
-              onSurface: Colors.black,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: ColorScheme.light(
+            primary: Theme.of(context).colorScheme.primary, 
+            onPrimary: Colors.white, 
+            onSurface: Colors.black,
+          )
+        ), 
+        child: child!
+      ),
     );
     if (picked != null) {
-      setState(() {
+      setState(() { 
         if (isStartDate) {
-          _startDate = picked;
+          _startDate = picked; 
         } else {
-          _endDate = picked;
+          _endDate = picked; 
         }
       });
     }
@@ -1744,46 +2779,49 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
 
   Future<void> _submitLeaveRequest() async {
     FocusManager.instance.primaryFocus?.unfocus();
-
+    
     if (_startDate == null || _endDate == null || _reasonController.text.isEmpty) {
-      _showResultDialog('Incomplete', 'Please select dates and provide a reason.');
-      return;
+      return _showResultDialog('Incomplete', 'Please select dates and provide a reason.');
     }
     if (_endDate!.isBefore(_startDate!)) {
-      _showResultDialog('Invalid Dates', 'End date cannot be before start date.');
-      return;
+      return _showResultDialog('Invalid Dates', 'End date cannot be before start date.');
     }
 
-    setState(() { _isLoading = true; });
-
+    setState(() { 
+      _isLoading = true; 
+    });
+    
     try {
         final response = await http.post(
-            Uri.parse('$serverBaseUrl/api/leaves'),
+            Uri.parse('$serverBaseUrl/api/leaves'), 
             headers: {'Content-Type': 'application/json; charset=UTF-8'},
             body: jsonEncode({
-                'userId': widget.userId,
-                'startDate': _startDate!.toIso8601String().substring(0, 10), 
-                'endDate': _endDate!.toIso8601String().substring(0, 10),
-                'reason': _reasonController.text,
+              'userId': widget.userId, 
+              'startDate': _startDate!.toIso8601String().substring(0, 10), 
+              'endDate': _endDate!.toIso8601String().substring(0, 10), 
+              'reason': _reasonController.text
             }),
         ).timeout(const Duration(seconds: 15));
-
+        
         if (!mounted) return;
         
         if (response.statusCode == 201) {
-            _showResultDialog('Success', 'Leave request submitted successfully.', popOnClose: true);
+          _showResultDialog('Success', 'Leave request submitted successfully.', popOnClose: true);
         } else {
-            final responseData = jsonDecode(response.body);
-            _showResultDialog('Submission Failed', responseData['error']);
+          _showResultDialog('Submission Failed', jsonDecode(response.body)['error']);
         }
-    } on TimeoutException catch (_) {
-        if (!mounted) return;
-        _showResultDialog('Timeout Error', 'The server took too long to respond.');
-    } catch (e) {
-        if (!mounted) return;
-        _showResultDialog('Connection Error', 'Could not connect to the server.');
-    } finally {
-        if (mounted) { setState(() { _isLoading = false; }); }
+    } on TimeoutException catch (_) { 
+      if (!mounted) return; 
+      _showResultDialog('Timeout Error', 'The server took too long to respond.');
+    } catch (e) { 
+      if (!mounted) return; 
+      _showResultDialog('Connection Error', 'Could not connect to the server.');
+    } finally { 
+      if (mounted) {
+        setState(() { 
+          _isLoading = false; 
+        }); 
+      }
     }
   }
 
@@ -1791,17 +2829,15 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), 
         content: Text(message),
         actions: <Widget>[
           TextButton(
-            child: const Text('Okay'),
-            onPressed: () {
-                Navigator.of(ctx).pop();
-                if (popOnClose) {
-                    Navigator.of(context).pop();
-                }
+            child: const Text('Okay', style: TextStyle(fontWeight: FontWeight.bold)), 
+            onPressed: () { 
+              Navigator.of(ctx).pop(); 
+              if (popOnClose) Navigator.of(context).pop(); 
             },
           )
         ],
@@ -1813,46 +2849,46 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: const Text('Apply for Leave', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)), 
-        backgroundColor: Colors.white, 
-        elevation: 0.5,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: AppBar(title: const Text('Request Time Off')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Select Duration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87)),
+            const Text('Select Duration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.black87)),
             const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
                   child: InkWell(
-                    onTap: () => _selectDate(context, true),
+                    onTap: () => _selectDate(context, true), 
+                    borderRadius: BorderRadius.circular(20),
                     child: Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(20), 
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.grey.shade200)
+                        color: Colors.white, 
+                        borderRadius: BorderRadius.circular(20), 
+                        border: Border.all(color: Colors.grey.shade200),
                       ),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start, 
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.calendar_today_rounded, size: 16, color: Theme.of(context).colorScheme.primary),
-                              const SizedBox(width: 8),
-                              const Text('Start Date', style: TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w500)),
+                              Icon(Icons.calendar_today_rounded, size: 16, color: Theme.of(context).colorScheme.primary), 
+                              const SizedBox(width: 8), 
+                              const Text('Start Date', style: TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w700)),
                             ],
-                          ),
-                          const SizedBox(height: 8),
+                          ), 
+                          const SizedBox(height: 12), 
                           Text(
-                            _startDate == null ? 'Select' : DateFormat('dd MMM, yyyy').format(_startDate!),
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: _startDate == null ? Colors.grey : Colors.black),
-                          ),
+                            _startDate == null ? 'Select' : DateFormat('dd MMM, yyyy').format(_startDate!), 
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900, 
+                              fontSize: 16, 
+                              color: _startDate == null ? Colors.grey : Colors.black87,
+                            ),
+                          )
                         ],
                       ),
                     ),
@@ -1861,29 +2897,34 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: InkWell(
-                    onTap: () => _selectDate(context, false),
+                    onTap: () => _selectDate(context, false), 
+                    borderRadius: BorderRadius.circular(20),
                     child: Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(20), 
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.grey.shade200)
+                        color: Colors.white, 
+                        borderRadius: BorderRadius.circular(20), 
+                        border: Border.all(color: Colors.grey.shade200),
                       ),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start, 
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.calendar_today_rounded, size: 16, color: Theme.of(context).colorScheme.primary),
-                              const SizedBox(width: 8),
-                              const Text('End Date', style: TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w500)),
+                              Icon(Icons.calendar_today_rounded, size: 16, color: Theme.of(context).colorScheme.primary), 
+                              const SizedBox(width: 8), 
+                              const Text('End Date', style: TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w700)),
                             ],
-                          ),
-                          const SizedBox(height: 8),
+                          ), 
+                          const SizedBox(height: 12), 
                           Text(
-                            _endDate == null ? 'Select' : DateFormat('dd MMM, yyyy').format(_endDate!),
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: _endDate == null ? Colors.grey : Colors.black),
-                          ),
+                            _endDate == null ? 'Select' : DateFormat('dd MMM, yyyy').format(_endDate!), 
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900, 
+                              fontSize: 16, 
+                              color: _endDate == null ? Colors.grey : Colors.black87,
+                            ),
+                          )
                         ],
                       ),
                     ),
@@ -1892,44 +2933,53 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
               ],
             ),
             const SizedBox(height: 32),
-            const Text('Reason for Leave', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87)),
+            const Text('Reason for Leave', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.black87)), 
             const SizedBox(height: 16),
             TextField(
-              controller: _reasonController,
+              controller: _reasonController, 
+              maxLines: 5, 
+              style: const TextStyle(fontWeight: FontWeight.w500), 
               decoration: InputDecoration(
-                hintText: 'Please describe the reason...',
-                hintStyle: const TextStyle(color: Colors.grey),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade200)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade200)),
+                hintText: 'Please describe the reason clearly...', 
+                hintStyle: TextStyle(color: Colors.grey.shade400), 
+                filled: true, 
+                fillColor: Colors.white, 
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20), 
+                  borderSide: BorderSide.none,
+                ), 
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20), 
+                  borderSide: BorderSide(color: Colors.grey.shade200),
+                ), 
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20), 
+                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                ),
               ),
-              maxLines: 5,
             ),
             const SizedBox(height: 40),
-            _isLoading
-                ? const Center(child: CircularProgressIndicator())
+            _isLoading 
+                ? const Center(child: CircularProgressIndicator()) 
                 : Container(
-                    width: double.infinity,
+                    width: double.infinity, 
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-                      ),
+                      borderRadius: BorderRadius.circular(20), 
+                      gradient: const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)]), 
                       boxShadow: [
-                        BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6))
+                        BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))
                       ]
-                    ),
+                    ), 
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      ),
-                      onPressed: _submitLeaveRequest,
-                      child: const Text('Submit Request', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        padding: const EdgeInsets.symmetric(vertical: 20), 
+                        backgroundColor: Colors.transparent, 
+                        shadowColor: Colors.transparent, 
+                        foregroundColor: Colors.white, 
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      ), 
+                      onPressed: _submitLeaveRequest, 
+                      child: const Text('Submit Request', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
                     ),
                   ),
           ],
@@ -1945,7 +2995,6 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
 class LeaveHistoryScreen extends StatefulWidget {
   final int userId;
   const LeaveHistoryScreen({super.key, required this.userId});
-
   @override
   State<LeaveHistoryScreen> createState() => _LeaveHistoryScreenState();
 }
@@ -1961,9 +3010,9 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
 
   Future<List<dynamic>> _fetchLeaveHistory() async {
     final response = await http.get(
-      Uri.parse('$serverBaseUrl/api/leaves/${widget.userId}'),
+      Uri.parse('$serverBaseUrl/api/leaves/${widget.userId}')
     ).timeout(const Duration(seconds: 15));
-
+    
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     } else {
@@ -1971,118 +3020,121 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
     }
   }
   
-  String _formatLeaveDate(String dateString) {
-      return DateFormat('dd MMM yyyy').format(DateTime.parse(dateString));
+  String _formatLeaveDate(String dateString) { 
+    return DateFormat('dd MMM yyyy').format(DateTime.parse(dateString)); 
   }
-
-  Color _getStatusColor(String status) {
-      switch (status) {
-          case 'Approved':
-              return Colors.green.shade700;
-          case 'Rejected':
-              return Colors.red.shade700;
-          default:
-              return Colors.orange.shade700;
-      }
+  
+  Color _getStatusColor(String status) { 
+    if (status == 'Approved') return Colors.green.shade700; 
+    if (status == 'Rejected') return Colors.red.shade700; 
+    return Colors.orange.shade700; 
   }
-
-  Color _getStatusBgColor(String status) {
-      switch (status) {
-          case 'Approved':
-              return Colors.green.shade50;
-          case 'Rejected':
-              return Colors.red.shade50;
-          default:
-              return Colors.orange.shade50;
-      }
+  
+  Color _getStatusBgColor(String status) { 
+    if (status == 'Approved') return Colors.green.shade50; 
+    if (status == 'Rejected') return Colors.red.shade50; 
+    return Colors.orange.shade50; 
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: const Text('Leave History', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)), 
-        backgroundColor: Colors.white, 
-        surfaceTintColor: Colors.transparent,
-        elevation: 0.5,
-      ),
+      appBar: AppBar(title: const Text('Leave History')),
       body: FutureBuilder<List<dynamic>>(
         future: _leaveRecords,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return ListView.builder(
-              padding: const EdgeInsets.all(16.0),
-              itemCount: 5,
+              padding: const EdgeInsets.all(20.0), 
+              itemCount: 5, 
               itemBuilder: (context, index) => Card(
-                elevation: 0,
-                color: Colors.white,
-                margin: const EdgeInsets.only(bottom: 16),
+                elevation: 0, 
+                color: Colors.white, 
+                margin: const EdgeInsets.only(bottom: 16), 
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(24), 
                   side: BorderSide(color: Colors.grey.shade200),
-                ),
+                ), 
                 child: ListTile(
-                  contentPadding: const EdgeInsets.all(20),
-                  title: _buildSkeleton(width: double.infinity, height: 20, shape: BoxShape.rectangle),
+                  contentPadding: const EdgeInsets.all(20), 
+                  title: _buildSkeleton(width: double.infinity, height: 20, shape: BoxShape.rectangle), 
                   subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 8.0),
+                    padding: const EdgeInsets.only(top: 8.0), 
                     child: _buildSkeleton(width: 200, height: 16, shape: BoxShape.rectangle),
-                  ),
+                  ), 
                   trailing: _buildSkeleton(width: 80, height: 32, shape: BoxShape.rectangle),
-                ),
-              ),
+                )
+              )
             );
           } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)));
+            return Center(
+              child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)),
+            );
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No leave records found.', style: TextStyle(color: Colors.grey)));
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center, 
+                children: [
+                  Icon(Icons.event_note_rounded, size: 64, color: Colors.grey.shade300), 
+                  const SizedBox(height: 16), 
+                  Text(
+                    'No records found.', 
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 16, fontWeight: FontWeight.bold),
+                  )
+                ]
+              )
+            );
           } else {
             final records = snapshot.data!;
             return ListView.builder(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(20.0), 
               itemCount: records.length,
               itemBuilder: (context, index) {
                 final record = records[index];
                 return Card(
                   elevation: 0, 
-                  color: Colors.white,
+                  color: Colors.white, 
                   margin: const EdgeInsets.only(bottom: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: BorderSide(color: Colors.grey.shade200), 
+                    borderRadius: BorderRadius.circular(24), 
+                    side: BorderSide(color: Colors.grey.shade200),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(20.0),
+                    padding: const EdgeInsets.all(24.0),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start, 
                             children: [
                               Text(
-                                '${_formatLeaveDate(record['start_date'])} to ${_formatLeaveDate(record['end_date'])}',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Colors.black87),
-                              ),
-                              const SizedBox(height: 8),
+                                '${_formatLeaveDate(record['start_date'])} to ${_formatLeaveDate(record['end_date'])}', 
+                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.black87, letterSpacing: -0.5),
+                              ), 
+                              const SizedBox(height: 8), 
                               Text(
-                                'Reason: ${record['reason']}',
-                                style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
-                              ),
-                            ],
-                          ),
+                                'Reason: ${record['reason']}', 
+                                style: TextStyle(color: Colors.grey.shade600, fontSize: 14, fontWeight: FontWeight.w500),
+                              )
+                            ]
+                          )
                         ),
                         const SizedBox(width: 16),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), 
                           decoration: BoxDecoration(
-                            color: _getStatusBgColor(record['status']),
+                            color: _getStatusBgColor(record['status']), 
                             borderRadius: BorderRadius.circular(12),
-                          ),
+                          ), 
                           child: Text(
-                              record['status'],
-                              style: TextStyle(color: _getStatusColor(record['status']), fontWeight: FontWeight.w700, fontSize: 13),
+                            record['status'], 
+                            style: TextStyle(
+                              color: _getStatusColor(record['status']), 
+                              fontWeight: FontWeight.w800, 
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ],
