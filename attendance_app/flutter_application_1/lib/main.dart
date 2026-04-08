@@ -1306,6 +1306,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.dispose();
   }
 
+  // 🚀 MISSING FUNCTIONS ADDED BACK 🚀
+  void _updateTime() {
+    if (mounted) {
+      final now = DateTime.now();
+      setState(() {
+        _currentTime = DateFormat('hh:mm a').format(now);
+        _currentDate = DateFormat('EEEE, d MMMM yyyy').format(now);
+      });
+    }
+  }
+
+  String _getFirstName() {
+    if (widget.fullName.isEmpty) return 'User';
+    return widget.fullName.trim().split(' ').first;
+  }
+
   // 🚀 FETCH ANNOUNCEMENT & SET UNREAD STATUS 🚀
   Future<void> _checkAnnouncements() async {
     try {
@@ -1313,8 +1329,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (response.statusCode == 200 && response.body != 'null' && response.body.isNotEmpty) {
         final data = jsonDecode(response.body);
         if (data != null && data['id'] != null) {
-          final int broadcastId = data['id'];
-          final String message = data['message'];
+          final int broadcastId = int.tryParse(data['id'].toString()) ?? 0; // Fixed: strict int parse
+          final String message = data['message']?.toString() ?? '';
 
           final prefs = await SharedPreferences.getInstance();
           final int lastSeenId = prefs.getInt('last_broadcast_id') ?? 0;
@@ -1402,21 +1418,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
     );
-  }
-
-  void _updateTime() {
-    if (mounted) {
-      final now = DateTime.now();
-      setState(() {
-        _currentTime = DateFormat('hh:mm a').format(now);
-        _currentDate = DateFormat('EEEE, d MMMM yyyy').format(now);
-      });
-    }
-  }
-
-  String _getFirstName() {
-    if (widget.fullName.isEmpty) return 'User';
-    return widget.fullName.trim().split(' ').first;
   }
 
   String _getFullProfilePicUrl() {
@@ -1983,7 +1984,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
             onPressed: () async {
               final prefs = await SharedPreferences.getInstance(); 
+              final lastId = prefs.getInt('last_broadcast_id'); // 🚀 SAVE ANNOUNCEMENT ID
               await prefs.clear();
+              if (lastId != null) await prefs.setInt('last_broadcast_id', lastId); // 🚀 RESTORE IT
+              
               if (!context.mounted) return;
               Navigator.of(ctx).pop();
               Navigator.of(context).pushAndRemoveUntil(
