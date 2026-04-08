@@ -236,7 +236,14 @@ app.post('/api/forgot-password', async (req, res) => {
         const expiryTime = new Date(); expiryTime.setMinutes(expiryTime.getMinutes() + 10);
 
         await db.query('UPDATE users SET reset_otp = $1, otp_expiry = $2 WHERE email = $3', [otp, expiryTime, user.email]);
-        await transporter.sendMail({ from: process.env.EMAIL_USER, to: email.trim(), subject: 'GeoPoint - Password Reset', html: generatePremiumEmailTemplate(user.full_name || 'Employee', otp, 'Employee') });
+        
+        await transporter.sendMail({ 
+            from: '"GeoPoint Security (No-Reply)" <' + process.env.EMAIL_USER + '>', 
+            to: email.trim(), 
+            subject: 'GeoPoint - Password Reset', 
+            html: generatePremiumEmailTemplate(user.full_name || 'Employee', otp, 'Employee') 
+        });
+        
         res.status(200).json({ message: 'OTP successfully sent.' });
     } catch (error) { res.status(500).json({ error: 'Error sending email: ' + error.message }); }
 });
@@ -366,7 +373,9 @@ app.post('/api/admin/forgot-password', async (req, res) => {
         await db.query('UPDATE admin_users SET reset_otp = $1, otp_expiry = $2 WHERE id = $3', [otp, expiryTime, admin.id]);
         
         const mailOptions = {
-            from: process.env.EMAIL_USER, to: email.trim(), subject: 'GeoPoint Admin - Password Reset Verification Code',
+            from: '"GeoPoint Security (No-Reply)" <' + process.env.EMAIL_USER + '>', 
+            to: email.trim(), 
+            subject: 'GeoPoint Admin - Password Reset Verification Code',
             html: generatePremiumEmailTemplate('Administrator', otp, 'Administrator')
         };
         await transporter.sendMail(mailOptions);
@@ -415,11 +424,14 @@ app.post('/api/admin/users', async (req, res) => {
         );
         const newUserData = extractFirstRecord(newUser.rows);
 
-        const apkUrl = "https://drive.google.com/uc?export=download&id=1p1WIUDuc_uLfxqx6AxRDRw4UHfbsKx7E"; 
+        // 🚀 DYNAMIC APK URL WITH FALLBACK (UPDATED DRIVE LINK) 🚀
+        const apkUrl = process.env.APK_URL || "https://drive.google.com/uc?export=download&id=1XONiqZovZ90Q6dF5Cr7MKLHNtZP3-d7k"; 
         
         try {
             await transporter.sendMail({
-                from: process.env.EMAIL_USER, to: email.trim(), subject: 'Welcome to GeoPoint Attendance! 🎉',
+                from: '"GeoPoint HR (No-Reply)" <' + process.env.EMAIL_USER + '>', 
+                to: email.trim(), 
+                subject: 'Welcome to GeoPoint Attendance! 🎉',
                 html: `
                     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f7f6; padding: 30px 15px; margin: 0; color: #333;">
                         <div style="max-width: 500px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; border: 1px solid #eaeaec; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
@@ -610,7 +622,7 @@ app.put('/api/admin/leaves/:leaveId', async (req, res) => {
 
             // Background mein email bhej do
             transporter.sendMail({
-                from: process.env.EMAIL_USER,
+                from: '"GeoPoint HR (No-Reply)" <' + process.env.EMAIL_USER + '>', 
                 to: user.email.trim(),
                 subject: `GeoPoint: Leave Request ${status}`,
                 html: emailHtml
