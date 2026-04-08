@@ -324,7 +324,7 @@ app.get('/api/leaves/:userId', async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// 🚀 NEW: Fetch Latest Broadcast for Employee App
+// 🚀 Fetch Latest Broadcast for Employee App
 app.get('/api/broadcast', async (req, res) => {
     try {
         const result = await db.query('SELECT * FROM announcements ORDER BY created_at DESC LIMIT 1');
@@ -523,12 +523,104 @@ app.get('/api/admin/leaves', async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// 🚀 UPDATED LEAVE APPROVAL/REJECTION WITH PREMIUM EMAIL NOTIFICATION 🚀
 app.put('/api/admin/leaves/:leaveId', async (req, res) => {
     try {
         const { status } = req.body;
-        const updatedLeave = await db.query('UPDATE leaves SET status = $1 WHERE leave_id = $2 RETURNING *', [status, req.params.leaveId]);
-        res.json(extractFirstRecord(updatedLeave.rows));
-    } catch (err) { res.status(500).json({ error: err.message }); }
+        const leaveId = req.params.leaveId;
+
+        // 1. Leave status update karo DB mein
+        const updatedLeave = await db.query('UPDATE leaves SET status = $1 WHERE leave_id = $2 RETURNING *', [status, leaveId]);
+        const leaveRecord = extractFirstRecord(updatedLeave.rows);
+        
+        if (!leaveRecord) return res.status(404).json({ error: "Leave record not found" });
+
+        // 2. Email bhejne ke liye employee ki details fetch karo
+        const userResult = await db.query('SELECT full_name, email FROM users WHERE user_id = $1', [leaveRecord.user_id]);
+        const user = extractFirstRecord(userResult.rows);
+
+        // 3. Agar user mil gaya aur email hai, toh premium HTML email send karo
+        if (user && user.email) {
+            const isApproved = status === 'Approved';
+            
+            // Premium design colors and emojis
+            const primaryColor = isApproved ? '#10b981' : '#64748b'; // Emerald for approval, Slate for rejection
+            const badgeBg = isApproved ? '#d1fae5' : '#f1f5f9';
+            const badgeText = isApproved ? '#065f46' : '#334155';
+            const titleEmoji = isApproved ? '🎉' : '📅';
+            const titleText = isApproved ? 'Leave Approved!' : 'Leave Request Update';
+            
+            // Beautiful tailored messages
+            const introMsg = isApproved 
+                ? `Great news! Your time off has been officially approved. We hope you have a fantastic and relaxing time during your break. Pack your bags and enjoy your well-deserved leave! 🌴✨`
+                : `Thank you for submitting your leave request. After careful review of current operational needs and team schedules, we are unable to approve this request at this time. Please connect with your manager to discuss alternative dates. We appreciate your understanding! 🤝`;
+
+            const emailHtml = `
+            <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f3f4f6; padding: 40px 15px; margin: 0; color: #1f2937;">
+                <div style="max-width: 550px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                    <!-- Header -->
+                    <div style="background-color: ${primaryColor}; padding: 25px 20px; text-align: center;">
+                        <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.5px;">
+                            ${titleEmoji} ${titleText}
+                        </h1>
+                    </div>
+                    
+                    <!-- Body -->
+                    <div style="padding: 30px 25px;">
+                        <p style="font-size: 16px; color: #111827; font-weight: 700; margin-top: 0;">Hi ${user.full_name},</p>
+                        <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin-bottom: 25px;">
+                            ${introMsg}
+                        </p>
+                        
+                        <!-- Status Badge -->
+                        <div style="background-color: ${badgeBg}; border-radius: 8px; padding: 12px; text-align: center; margin-bottom: 25px;">
+                            <span style="font-size: 14px; font-weight: 800; color: ${badgeText}; text-transform: uppercase; letter-spacing: 1px;">
+                                Status: ${status}
+                            </span>
+                        </div>
+                        
+                        <!-- Leave Details Card -->
+                        <div style="background-color: #f9fafb; padding: 20px; border-radius: 8px; border: 1px solid #e5e7eb;">
+                            <h3 style="margin: 0 0 12px 0; font-size: 12px; color: #6b7280; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">Leave Summary</h3>
+                            
+                            <table style="width: 100%; font-size: 14px;">
+                                <tr>
+                                    <td style="padding: 6px 0; color: #6b7280; font-weight: 600; width: 80px;">From:</td>
+                                    <td style="padding: 6px 0; color: #111827; font-weight: 700;">${new Date(leaveRecord.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 6px 0; color: #6b7280; font-weight: 600;">To:</td>
+                                    <td style="padding: 6px 0; color: #111827; font-weight: 700;">${new Date(leaveRecord.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 6px 0; color: #6b7280; font-weight: 600; vertical-align: top;">Reason:</td>
+                                    <td style="padding: 6px 0; color: #374151; font-style: italic;">"${leaveRecord.reason || 'Not specified'}"</td>
+                                </tr>
+                            </table>
+                        </div>
+                        
+                        <!-- Footer Text -->
+                        <p style="color: #9ca3af; font-size: 12px; line-height: 1.5; margin-top: 30px; text-align: center; border-top: 1px solid #f3f4f6; padding-top: 20px;">
+                            This is an automated notification from your GeoPoint HR System. Please do not reply directly to this email.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            `;
+
+            // Background mein email bhej do
+            transporter.sendMail({
+                from: process.env.EMAIL_USER,
+                to: user.email.trim(),
+                subject: `GeoPoint: Leave Request ${status}`,
+                html: emailHtml
+            }).catch(e => console.error("Failed to send leave status email:", e.message));
+        }
+
+        res.json(leaveRecord);
+    } catch (err) { 
+        res.status(500).json({ error: err.message }); 
+    }
 });
 
 app.get('/api/admin/export-attendance', async (req, res) => {
@@ -543,7 +635,7 @@ app.get('/api/admin/export-attendance', async (req, res) => {
     } catch (error) { res.status(500).json({ error: 'Error generating report: ' + error.message }); }
 });
 
-// 🚀 NEW: Admin Creates a Broadcast
+// 🚀 Admin Creates a Broadcast
 app.post('/api/admin/broadcast', async (req, res) => {
     try {
         const { message } = req.body;
