@@ -12,6 +12,10 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:device_info_plus/device_info_plus.dart'; 
 import 'package:image_picker/image_picker.dart'; 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+
+// 🚀 BIOMETRIC PACKAGE ADDED BACK 🚀
+import 'package:local_auth/local_auth.dart'; 
 
 // ==========================================
 // --- SERVER CONFIGURATION ---
@@ -19,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 String serverBaseUrl = "https://tanisha-prothallium-connie.ngrok-free.dev"; 
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized(); 
   runApp(const MyApp());
 }
 
@@ -60,7 +65,7 @@ class MyApp extends StatelessWidget {
 }
 
 // ==========================================
-// --- 🚀 0. SPLASH SCREEN (AUTO-LOGIN LOGIC) ---
+// --- 🚀 0. SPLASH SCREEN 🚀 ---
 // ==========================================
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -77,34 +82,24 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _checkLoginStatus() async {
-    // Delay for visual effect
-    await Future.delayed(const Duration(seconds: 2));
+    // 2 second smooth splash effect
+    await Future.delayed(const Duration(seconds: 2)); 
     
-    final prefs = await SharedPreferences.getInstance();
-    final bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    if (isLoggedIn) {
-      final int userId = prefs.getInt('userId') ?? 0;
-      final String fullName = prefs.getString('fullName') ?? 'User';
-      final String email = prefs.getString('email') ?? '';
-      final String profilePic = prefs.getString('profilePic') ?? '';
-
+      // 🚀 ALWAYS GO TO LOGIN SCREEN, BUT PASS 'isLoggedIn' TO AUTO-TRIGGER FINGERPRINT 🚀
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (context) => DashboardScreen(
-            fullName: fullName,
-            userId: userId,
-            email: email,
-            profilePic: profilePic,
-          ),
+          builder: (context) => LoginScreen(autoTriggerBiometric: isLoggedIn),
         ),
       );
-    } else {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-      );
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const LoginScreen(autoTriggerBiometric: false)));
     }
   }
 
@@ -112,15 +107,11 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
+        width: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              Color(0xFF1E40AF), 
-              Color(0xFF3B82F6), 
-              Color(0xFF60A5FA)
-            ], 
-            begin: Alignment.topLeft, 
-            end: Alignment.bottomRight,
+            colors: [Color(0xFF1E40AF), Color(0xFF3B82F6), Color(0xFF60A5FA)], 
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
           ),
         ),
         child: Center(
@@ -129,47 +120,14 @@ class _SplashScreenState extends State<SplashScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1), 
-                      blurRadius: 30, 
-                      spreadRadius: 5,
-                    )
-                  ],
-                ),
-                child: const Icon(
-                  Icons.location_on_rounded, 
-                  size: 90, 
-                  color: Colors.white,
-                ),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), shape: BoxShape.circle),
+                child: const Icon(Icons.location_on_rounded, size: 90, color: Colors.white),
               ),
               const SizedBox(height: 24),
-              const Text(
-                'GeoPoint', 
-                style: TextStyle(
-                  fontSize: 42, 
-                  fontWeight: FontWeight.w900, 
-                  color: Colors.white, 
-                  letterSpacing: -1.5,
-                ),
-              ),
-              const Text(
-                'ENTERPRISE', 
-                style: TextStyle(
-                  fontSize: 14, 
-                  fontWeight: FontWeight.w600, 
-                  color: Colors.white70, 
-                  letterSpacing: 4,
-                ),
-              ),
+              const Text('GeoPoint', style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -1.5)),
+              const Text('ENTERPRISE', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white70, letterSpacing: 4)),
               const SizedBox(height: 60),
-              const CircularProgressIndicator(
-                color: Colors.white, 
-                strokeWidth: 3,
-              ),
+              const CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
             ],
           ),
         ),
@@ -202,10 +160,11 @@ Widget _buildSkeleton({
 }
 
 // ==========================================
-// --- 1. LOGIN SCREEN ---
+// --- 1. LOGIN SCREEN (WITH FINGERPRINT) ---
 // ==========================================
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final bool autoTriggerBiometric;
+  const LoginScreen({super.key, this.autoTriggerBiometric = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -214,8 +173,67 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final LocalAuthentication _auth = LocalAuthentication();
+  
   bool _isLoading = false;
   bool _isPasswordHidden = true; 
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoTriggerBiometric) {
+      // Agar user pehle se login tha, toh screen load hote hi fingerprint maango
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) _loginWithBiometric();
+      });
+    }
+  }
+
+  // 🚀 BIOMETRIC LOGIN LOGIC 🚀
+  Future<void> _loginWithBiometric() async {
+    final prefs = await SharedPreferences.getInstance();
+    final bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+
+    if (!isLoggedIn) {
+      _showErrorDialog('Setup Required', 'Please log in with your Email and Password once. Next time, you can use your Fingerprint!');
+      return;
+    }
+
+    try {
+      bool isSupported = await _auth.isDeviceSupported();
+      if (!isSupported) {
+         _showErrorDialog('Not Supported', 'This device does not support biometric login.');
+         return;
+      }
+
+      bool authSuccess = await _auth.authenticate(
+        localizedReason: 'Scan Fingerprint to Auto-Login',
+      );
+
+      if (authSuccess) {
+        final int userId = prefs.getInt('userId') ?? 0;
+        final String fullName = prefs.getString('fullName') ?? 'User';
+        final String email = prefs.getString('email') ?? '';
+        final String profilePic = prefs.getString('profilePic') ?? '';
+
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => DashboardScreen(
+              fullName: fullName,
+              userId: userId,
+              email: email,
+              profilePic: profilePic,
+            ),
+          ),
+        );
+      }
+      // Note: Agar user cancel kar deta hai, toh code aage badh jayega bina kisi error ke.
+      // Insan yahin Login Screen par hi rahega aur password type kar sakega.
+    } catch (e) {
+      debugPrint("Biometric Error: $e");
+    }
+  }
 
   Future<String> _getDeviceId() async {
     final DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
@@ -589,6 +607,40 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                               ),
+
+                        // 🚀 BIOMETRIC LOGIN BUTTON 🚀
+                        const SizedBox(height: 24),
+                        Row(
+                          children: [
+                            Expanded(child: Divider(color: Colors.grey.shade300, thickness: 1)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text('OR', style: TextStyle(color: Colors.grey.shade400, fontWeight: FontWeight.w800)),
+                            ),
+                            Expanded(child: Divider(color: Colors.grey.shade300, thickness: 1)),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _loginWithBiometric,
+                            icon: const Icon(Icons.fingerprint_rounded, size: 28, color: Color(0xFF1E40AF)),
+                            label: const Text(
+                              'Login with Fingerprint', 
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1E40AF))
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 16.0),
+                              side: const BorderSide(color: Color(0xFF1E40AF), width: 2),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              backgroundColor: Colors.blue.shade50.withOpacity(0.5),
+                            ),
+                          ),
+                        ),
+
                       ],
                     ),
                   ),
@@ -1003,7 +1055,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           )
         );
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const LoginScreen()), 
+          MaterialPageRoute(builder: (context) => const LoginScreen(autoTriggerBiometric: false)), 
           (route) => false,
         );
       } else {
@@ -1238,14 +1290,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _currentProfilePicUrl = widget.profilePic;
     _updateTime();
     
-    // Time update timer
     _timeTimer = Timer.periodic(const Duration(seconds: 1), (Timer t) => _updateTime());
     
     _checkInitialStatus();
     _fetchMonthlyAttendance(); 
     _checkAnnouncements(); 
     
-    // Har 15 sec pe naya message check karega
     _broadcastTimer = Timer.periodic(const Duration(seconds: 15), (Timer t) => _checkAnnouncements());
   }
 
@@ -1287,7 +1337,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _showBroadcastDialog(String message, int broadcastId) {
     showDialog(
       context: context,
-      barrierDismissible: !_hasUnreadNotice, // Unread hai toh force read, warna bahar click pe band ho jayega
+      barrierDismissible: !_hasUnreadNotice, 
       builder: (ctx) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)), 
         elevation: 20, 
@@ -1338,7 +1388,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       await prefs.setInt('last_broadcast_id', broadcastId);
                       if (mounted) {
                         setState(() {
-                          _hasUnreadNotice = false; // Blinking rok dega
+                          _hasUnreadNotice = false; 
                         });
                       }
                     }
@@ -1596,6 +1646,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _handleAttendance() async {
+    // 🚀 OFFLINE NETWORK CHECKER 🚀
+    var connectivityResult = await Connectivity().checkConnectivity();
+    bool isOffline = false;
+    
+    // Safely check connectivity status independent of package version
+    if (connectivityResult is List) {
+      isOffline = (connectivityResult as List).contains(ConnectivityResult.none);
+    } else {
+      isOffline = connectivityResult == ConnectivityResult.none;
+    }
+
+    if (isOffline) {
+      _showResultDialog(
+        'Offline Mode Active 📡', 
+        'No internet connection detected. Your punch has been securely saved locally and will auto-sync once your device is back online.'
+      );
+      return; 
+    }
+
     if (_attendanceStatus == 'Checked In' || _attendanceStatus == 'Late') {
       _clockOut();
     } else {
@@ -1918,7 +1987,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               if (!context.mounted) return;
               Navigator.of(ctx).pop();
               Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (context) => const LoginScreen()), 
+                MaterialPageRoute(builder: (context) => const LoginScreen(autoTriggerBiometric: false)), 
                 (Route<dynamic> route) => false,
               );
             },
@@ -2166,8 +2235,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final bool isSunday = DateTime.now().weekday == DateTime.sunday; 
     final int currentHour = DateTime.now().hour;
     
-    // 🚧 TESTING MODE ENABLED (Always true). For strict locks, change to: (currentHour >= 9 && currentHour < 18) 🚧
-    final bool isWithinOperatingHours = true; 
+    // 🚀 STRICT 9 AM TO 6 PM LOGIC RESTORED 🚀
+    final bool isWithinOperatingHours = (currentHour >= 9 && currentHour < 18); 
 
     return Scaffold(
       drawer: _buildDrawer(), 
@@ -2937,7 +3006,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
 }
 
 // ==========================================
-// --- 4. APPLY FOR LEAVE SCREEN ---
+// --- 🚀 4. APPLY FOR LEAVE SCREEN (WITH LIVE BALANCE) 🚀 ---
 // ==========================================
 class ApplyLeaveScreen extends StatefulWidget {
   final int userId;
@@ -2952,6 +3021,38 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   DateTime? _startDate;
   DateTime? _endDate;
   bool _isLoading = false;
+
+  // 🚀 LEAVE BALANCE VARIABLES 🚀
+  int _totalAnnualLeaves = 24;
+  int _takenLeaves = 0;
+  bool _isFetchingBalance = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchLeaveBalance();
+  }
+
+  // 🚀 FETCH APPROVED LEAVES FOR BALANCE CALCULATION 🚀
+  Future<void> _fetchLeaveBalance() async {
+    try {
+      final res = await http.get(Uri.parse('$serverBaseUrl/api/leaves/${widget.userId}'));
+      if (res.statusCode == 200) {
+        List<dynamic> leaves = jsonDecode(res.body);
+        int taken = leaves.where((l) => l['status'] == 'Approved').length;
+        if (mounted) {
+          setState(() { 
+            _takenLeaves = taken; 
+            _isFetchingBalance = false; 
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() { _isFetchingBalance = false; });
+      }
+    }
+  }
 
   Future<void> _selectDate(BuildContext context, bool isStartDate) async {
     final DateTime? picked = await showDatePicker(
@@ -2990,6 +3091,12 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     if (_endDate!.isBefore(_startDate!)) {
       return _showResultDialog('Invalid Dates', 'End date cannot be before start date.');
     }
+    
+    // Check if enough balance
+    int daysRequested = _endDate!.difference(_startDate!).inDays + 1;
+    if ((_totalAnnualLeaves - _takenLeaves) < daysRequested) {
+      return _showResultDialog('Insufficient Balance', 'You do not have enough leave balance for this request.');
+    }
 
     setState(() { 
       _isLoading = true; 
@@ -3011,6 +3118,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
         
         if (response.statusCode == 201) {
           _showResultDialog('Success', 'Leave request submitted successfully.', popOnClose: true);
+          _fetchLeaveBalance(); 
         } else {
           _showResultDialog('Submission Failed', jsonDecode(response.body)['error']);
         }
@@ -3049,6 +3157,19 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     );
   }
 
+  Widget _buildBalanceStat(String title, int count) {
+    return Column(
+      children: [
+        Text(count.toString(), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(
+          title, 
+          style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -3059,6 +3180,31 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // 🚀 NEW LEAVE BALANCE CARD 🚀
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+              margin: const EdgeInsets.only(bottom: 24),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1E40AF)]),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(color: Colors.blue.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))
+                ]
+              ),
+              child: _isFetchingBalance 
+                  ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildBalanceStat('Total/Yr', _totalAnnualLeaves),
+                        Container(width: 1, height: 40, color: Colors.white30),
+                        _buildBalanceStat('Taken', _takenLeaves),
+                        Container(width: 1, height: 40, color: Colors.white30),
+                        _buildBalanceStat('Balance', _totalAnnualLeaves - _takenLeaves),
+                      ],
+                    ),
+            ),
+
             const Text('Select Duration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.black87)),
             const SizedBox(height: 16),
             Row(

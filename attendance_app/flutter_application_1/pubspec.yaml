@@ -44,6 +44,8 @@ dependencies:
   device_info_plus: ^12.3.0
   image_picker: ^1.2.1
   shared_preferences: ^2.5.5
+  local_auth: ^3.0.1
+  connectivity_plus: ^7.1.0
 
 dev_dependencies:
   flutter_test:
