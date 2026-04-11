@@ -134,29 +134,44 @@ function extractFirstRecord(rows) {
 
 function generatePremiumEmailTemplate(name, otp, role) {
     return `
-    <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f7f6; padding: 30px 15px; margin: 0; color: #333;">
-        <div style="max-width: 500px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; border: 1px solid #eaeaec; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
-            <div style="background-color: #1e3a8a; padding: 15px 20px; text-align: center; border-bottom: 3px solid #3b82f6;">
-                <h1 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.5px;">📍 GeoPoint</h1>
-                <p style="color: #93c5fd; margin: 4px 0 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">${role} Account Security</p>
+    <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; padding: 40px 20px; margin: 0;">
+        <div style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0;">
+            
+            <!-- Header -->
+            <div style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); padding: 30px 20px; text-align: center;">
+                <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">GeoPoint Enterprise</h1>
+                <p style="color: #bfdbfe; margin: 8px 0 0 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px;">Account Security Alert</p>
             </div>
-            <div style="padding: 25px 25px;">
-                <p style="font-size: 14px; color: #1f2937; font-weight: 600; margin-top: 0;">Hello ${name},</p>
-                <p style="color: #4b5563; font-size: 13px; line-height: 1.6; margin-bottom: 20px;">We received a request to reset the password associated with your GeoPoint <b>${role}</b> account. To proceed with setting up a new password, please use the 4-digit verification code provided below.</p>
-                <div style="margin: 20px 0; text-align: center;">
-                    <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 12px 20px; display: inline-block;">
-                        <span style="font-family: 'Courier New', Courier, monospace; font-size: 24px; font-weight: bold; letter-spacing: 6px; color: #166534;">${otp}</span>
-                    </div>
+            
+            <!-- Body -->
+            <div style="padding: 40px 32px;">
+                <h2 style="font-size: 18px; color: #0f172a; font-weight: 700; margin: 0 0 16px 0;">Hello ${name},</h2>
+                <p style="color: #475569; font-size: 15px; line-height: 1.6; margin-bottom: 24px;">
+                    We received a request to verify your GeoPoint <b>${role}</b> identity. Please use the secure authentication code below to complete your process.
+                </p>
+                
+                <!-- OTP Box -->
+                <div style="background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 24px; text-align: center; margin: 32px 0;">
+                    <p style="margin: 0 0 8px 0; font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Verification Code</p>
+                    <span style="font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 900; letter-spacing: 12px; color: #1e40af; display: block; margin-left: 12px;">${otp}</span>
                 </div>
-                <h3 style="font-size: 13px; color: #1f2937; margin-bottom: 8px; margin-top: 25px;">Security Instructions:</h3>
-                <ul style="color: #4b5563; font-size: 12px; line-height: 1.5; padding-left: 18px; margin-top: 0;">
-                    <li>This code is strictly confidential and is valid for <b>10 minutes</b> only.</li>
-                    <li>GeoPoint administrators or HR will <b>never</b> ask you for this code.</li>
-                    <li>If you close your app or browser window, you may need to request a new code.</li>
-                </ul>
+                
+                <!-- Security Notice -->
+                <div style="background-color: #fff1f2; border-left: 4px solid #e11d48; padding: 16px; border-radius: 0 8px 8px 0; margin-top: 32px;">
+                    <h3 style="font-size: 13px; color: #be123c; margin: 0 0 8px 0; font-weight: 700; text-transform: uppercase;">Security Notice</h3>
+                    <ul style="color: #881337; font-size: 13px; line-height: 1.6; padding-left: 20px; margin: 0;">
+                        <li>This code is valid for exactly <b>10 minutes</b>.</li>
+                        <li><b>Never share this code</b> with anyone, including GeoPoint staff.</li>
+                        <li>If you didn't request this, please contact IT Support immediately.</li>
+                    </ul>
+                </div>
             </div>
-            <div style="background-color: #f9fafb; padding: 12px; text-align: center; border-top: 1px solid #e5e7eb;">
-                <p style="color: #6b7280; font-size: 11px; margin: 0;">© ${new Date().getFullYear()} GeoPoint Attendance System.</p>
+            
+            <!-- Footer -->
+            <div style="background-color: #f8fafc; padding: 24px; text-align: center; border-top: 1px solid #f1f5f9;">
+                <p style="color: #94a3b8; font-size: 12px; margin: 0; line-height: 1.5;">
+                    This is an automated security message generated by<br><b>GeoPoint Enterprise HR System</b>.<br>© ${new Date().getFullYear()} All rights reserved.
+                </p>
             </div>
         </div>
     </div>
@@ -431,25 +446,62 @@ app.post('/api/admin/users', async (req, res) => {
             await transporter.sendMail({
                 from: '"GeoPoint HR (No-Reply)" <' + process.env.EMAIL_USER + '>', 
                 to: email.trim(), 
-                subject: 'Welcome to GeoPoint Attendance! 🎉',
+                subject: 'Welcome to GeoPoint! Your Account is Ready 🎉',
                 html: `
-                    <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f7f6; padding: 30px 15px; margin: 0; color: #333;">
-                        <div style="max-width: 500px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; border: 1px solid #eaeaec; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
-                            <div style="background-color: #1e3a8a; padding: 15px 20px; text-align: center; border-bottom: 3px solid #3b82f6;">
-                                <h1 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.5px;">📍 GeoPoint</h1>
-                                <p style="color: #93c5fd; margin: 4px 0 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Welcome Aboard</p>
+                    <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; padding: 40px 20px; margin: 0;">
+                        <div style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0;">
+                            
+                            <!-- Header -->
+                            <div style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); padding: 35px 20px; text-align: center;">
+                                <div style="background: rgba(255,255,255,0.2); width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 16px auto; display: flex; align-items: center; justify-content: center; font-size: 28px;">🚀</div>
+                                <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.5px;">Welcome Aboard!</h1>
+                                <p style="color: #bfdbfe; margin: 8px 0 0 0; font-size: 13px; font-weight: 500;">GeoPoint Enterprise HR System</p>
                             </div>
-                            <div style="padding: 25px 25px;">
-                                <p style="font-size: 14px; color: #1f2937; font-weight: 600; margin-top: 0;">Hello ${fullName},</p>
-                                <p style="color: #4b5563; font-size: 13px; line-height: 1.6;">Your employee profile for the GeoPoint Attendance system has been successfully configured. Below are your temporary login credentials.</p>
-                                <div style="background-color: #f3f4f6; padding: 15px; border-radius: 6px; border: 1px solid #e5e7eb; margin: 20px 0;">
-                                    <p style="margin: 0 0 8px 0; font-size: 11px; color: #6b7280; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;">Your Account Details</p>
-                                    <p style="margin: 4px 0; font-size: 13px; color: #1f2937;"><b>Email:</b> <a href="mailto:${email}" style="color: #2563eb; text-decoration: none;">${email}</a></p>
-                                    <p style="margin: 4px 0; font-size: 13px; color: #1f2937;"><b>Password:</b> <span style="font-family: 'Courier New', monospace; background: #e5e7eb; padding: 2px 6px; border-radius: 4px; font-weight: bold;">${plainPassword}</span></p>
+                            
+                            <!-- Body -->
+                            <div style="padding: 40px 32px;">
+                                <h2 style="font-size: 20px; color: #0f172a; font-weight: 800; margin: 0 0 16px 0;">Hello ${fullName},</h2>
+                                <p style="color: #475569; font-size: 15px; line-height: 1.6; margin-bottom: 32px;">
+                                    We are thrilled to have you join the team! Your official employee profile has been successfully configured in our system. Below are your secure login credentials to access the portal.
+                                </p>
+                                
+                                <!-- Credentials Card -->
+                                <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
+                                    <h3 style="margin: 0 0 16px 0; font-size: 12px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">Your Access Credentials</h3>
+                                    
+                                    <table style="width: 100%; border-collapse: collapse;">
+                                        <tr>
+                                            <td style="padding: 10px 0; color: #64748b; font-size: 14px; font-weight: 600; width: 100px;">User ID</td>
+                                            <td style="padding: 10px 0; color: #0f172a; font-size: 14px; font-weight: 800;">EMP-${String(newUserData.user_id).padStart(4, '0')}</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 10px 0; color: #64748b; font-size: 14px; font-weight: 600;">Email</td>
+                                            <td style="padding: 10px 0; color: #2563eb; font-size: 14px; font-weight: 700;">${email}</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 10px 0; color: #64748b; font-size: 14px; font-weight: 600;">Password</td>
+                                            <td style="padding: 10px 0;">
+                                                <span style="font-family: 'Courier New', monospace; font-size: 15px; font-weight: 800; color: #0f172a; background: #e2e8f0; padding: 4px 8px; border-radius: 6px;">${plainPassword}</span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin: 16px 0 0 0; font-size: 12px; color: #ef4444; font-style: italic;">* You will be required to change this password upon your first login.</p>
                                 </div>
-                                <div style="text-align: center; margin-top: 25px;">
-                                    <a href="${apkUrl}" style="background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; font-size: 13px; display: inline-block;">Download App (APK)</a>
+                                
+                                <!-- App Download Action -->
+                                <div style="text-align: center; margin-top: 32px;">
+                                    <p style="color: #475569; font-size: 14px; margin-bottom: 16px; font-weight: 500;">Ready to get started? Download your mobile app below:</p>
+                                    <a href="${apkUrl}" style="display: inline-block; background: linear-gradient(135deg, #2563eb, #4f46e5); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 12px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.39); border: 1px solid #1d4ed8;">
+                                        Download App (Android)
+                                    </a>
                                 </div>
+                            </div>
+                            
+                            <!-- Footer -->
+                            <div style="background-color: #f8fafc; padding: 24px; text-align: center; border-top: 1px solid #f1f5f9;">
+                                <p style="color: #94a3b8; font-size: 12px; margin: 0; line-height: 1.5;">
+                                    For any technical assistance, please contact the HR or IT administration.<br>© ${new Date().getFullYear()} GeoPoint Systems.
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -556,11 +608,11 @@ app.put('/api/admin/leaves/:leaveId', async (req, res) => {
             const isApproved = status === 'Approved';
             
             // Premium design colors and emojis
-            const primaryColor = isApproved ? '#10b981' : '#64748b'; // Emerald for approval, Slate for rejection
+            const headerGradient = isApproved ? 'linear-gradient(135deg, #059669 0%, #10b981 100%)' : 'linear-gradient(135deg, #475569 0%, #64748b 100%)';
             const badgeBg = isApproved ? '#d1fae5' : '#f1f5f9';
             const badgeText = isApproved ? '#065f46' : '#334155';
-            const titleEmoji = isApproved ? '🎉' : '📅';
-            const titleText = isApproved ? 'Leave Approved!' : 'Leave Request Update';
+            const titleEmoji = isApproved ? '✅' : '📅';
+            const titleText = isApproved ? 'Leave Request Approved' : 'Leave Request Update';
             
             // Beautiful tailored messages
             const introMsg = isApproved 
@@ -568,52 +620,52 @@ app.put('/api/admin/leaves/:leaveId', async (req, res) => {
                 : `Thank you for submitting your leave request. After careful review of current operational needs and team schedules, we are unable to approve this request at this time. Please connect with your manager to discuss alternative dates. We appreciate your understanding! 🤝`;
 
             const emailHtml = `
-            <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f3f4f6; padding: 40px 15px; margin: 0; color: #1f2937;">
-                <div style="max-width: 550px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+            <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; padding: 40px 20px; margin: 0;">
+                <div style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0;">
+                    
                     <!-- Header -->
-                    <div style="background-color: ${primaryColor}; padding: 25px 20px; text-align: center;">
-                        <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.5px;">
-                            ${titleEmoji} ${titleText}
+                    <div style="background: ${headerGradient}; padding: 30px 20px; text-align: center;">
+                        <div style="font-size: 32px; margin-bottom: 12px;">${titleEmoji}</div>
+                        <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.5px;">
+                            ${titleText}
                         </h1>
                     </div>
                     
                     <!-- Body -->
-                    <div style="padding: 30px 25px;">
-                        <p style="font-size: 16px; color: #111827; font-weight: 700; margin-top: 0;">Hi ${user.full_name},</p>
-                        <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin-bottom: 25px;">
+                    <div style="padding: 40px 32px;">
+                        <h2 style="font-size: 18px; color: #0f172a; font-weight: 700; margin: 0 0 16px 0;">Hi ${user.full_name},</h2>
+                        <p style="color: #475569; font-size: 15px; line-height: 1.6; margin-bottom: 24px;">
                             ${introMsg}
                         </p>
                         
-                        <!-- Status Badge -->
-                        <div style="background-color: ${badgeBg}; border-radius: 8px; padding: 12px; text-align: center; margin-bottom: 25px;">
-                            <span style="font-size: 14px; font-weight: 800; color: ${badgeText}; text-transform: uppercase; letter-spacing: 1px;">
-                                Status: ${status}
-                            </span>
-                        </div>
-                        
                         <!-- Leave Details Card -->
-                        <div style="background-color: #f9fafb; padding: 20px; border-radius: 8px; border: 1px solid #e5e7eb;">
-                            <h3 style="margin: 0 0 12px 0; font-size: 12px; color: #6b7280; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">Leave Summary</h3>
+                        <div style="background-color: #f8fafc; padding: 24px; border-radius: 12px; border: 1px solid #e2e8f0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 16px;">
+                                <h3 style="margin: 0; font-size: 13px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">Leave Summary</h3>
+                                <span style="background-color: ${badgeBg}; color: ${badgeText}; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 800; text-transform: uppercase;">${status}</span>
+                            </div>
                             
-                            <table style="width: 100%; font-size: 14px;">
+                            <table style="width: 100%; border-collapse: collapse;">
                                 <tr>
-                                    <td style="padding: 6px 0; color: #6b7280; font-weight: 600; width: 80px;">From:</td>
-                                    <td style="padding: 6px 0; color: #111827; font-weight: 700;">${new Date(leaveRecord.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</td>
+                                    <td style="padding: 8px 0; color: #64748b; font-size: 14px; font-weight: 600; width: 80px;">From</td>
+                                    <td style="padding: 8px 0; color: #0f172a; font-size: 14px; font-weight: 700;">${new Date(leaveRecord.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 6px 0; color: #6b7280; font-weight: 600;">To:</td>
-                                    <td style="padding: 6px 0; color: #111827; font-weight: 700;">${new Date(leaveRecord.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</td>
+                                    <td style="padding: 8px 0; color: #64748b; font-size: 14px; font-weight: 600;">To</td>
+                                    <td style="padding: 8px 0; color: #0f172a; font-size: 14px; font-weight: 700;">${new Date(leaveRecord.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 6px 0; color: #6b7280; font-weight: 600; vertical-align: top;">Reason:</td>
-                                    <td style="padding: 6px 0; color: #374151; font-style: italic;">"${leaveRecord.reason || 'Not specified'}"</td>
+                                    <td style="padding: 8px 0; color: #64748b; font-size: 14px; font-weight: 600; vertical-align: top;">Reason</td>
+                                    <td style="padding: 8px 0; color: #475569; font-size: 14px; font-style: italic;">"${leaveRecord.reason || 'Not specified'}"</td>
                                 </tr>
                             </table>
                         </div>
-                        
-                        <!-- Footer Text -->
-                        <p style="color: #9ca3af; font-size: 12px; line-height: 1.5; margin-top: 30px; text-align: center; border-top: 1px solid #f3f4f6; padding-top: 20px;">
-                            This is an automated notification from your GeoPoint HR System. Please do not reply directly to this email.
+                    </div>
+                    
+                    <!-- Footer -->
+                    <div style="background-color: #f8fafc; padding: 24px; text-align: center; border-top: 1px solid #f1f5f9;">
+                        <p style="color: #94a3b8; font-size: 12px; margin: 0; line-height: 1.5;">
+                            This is an automated notification from your GeoPoint HR System.<br>Please do not reply directly to this email.
                         </p>
                     </div>
                 </div>
