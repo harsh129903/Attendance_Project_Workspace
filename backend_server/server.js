@@ -65,10 +65,25 @@ async function autoHealDatabase() {
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS device_id VARCHAR(255);',
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_pic TEXT;', 
         
+        // 🚀 SETTINGS & GEOFENCE TABLE UPDATE 🚀
         `CREATE TABLE IF NOT EXISTS geofence (
-            geofence_id SERIAL PRIMARY KEY, latitude DOUBLE PRECISION, longitude DOUBLE PRECISION, radius_meters INTEGER
+            geofence_id SERIAL PRIMARY KEY, 
+            latitude DOUBLE PRECISION, 
+            longitude DOUBLE PRECISION, 
+            radius_meters INTEGER,
+            support_phone VARCHAR(50),
+            support_email VARCHAR(255)
         );`,
         
+        // Ensure columns exist if table was already created before
+        'ALTER TABLE geofence ADD COLUMN IF NOT EXISTS support_phone VARCHAR(50);',
+        'ALTER TABLE geofence ADD COLUMN IF NOT EXISTS support_email VARCHAR(255);',
+
+        // 🚀 NEW: Broadcast Announcements Table
+        `CREATE TABLE IF NOT EXISTS announcements (
+            id SERIAL PRIMARY KEY, message TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );`,
+
         `CREATE TABLE IF NOT EXISTS attendance (
             attendance_id SERIAL PRIMARY KEY, user_id INTEGER, clock_in_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             clock_out_time TIMESTAMP, clock_in_latitude DOUBLE PRECISION, clock_in_longitude DOUBLE PRECISION,
@@ -78,11 +93,6 @@ async function autoHealDatabase() {
         `CREATE TABLE IF NOT EXISTS admin_users (
             id SERIAL PRIMARY KEY, username VARCHAR(50) UNIQUE, email VARCHAR(255), 
             password VARCHAR(255), reset_otp VARCHAR(10), otp_expiry TIMESTAMP
-        );`,
-
-        // 🚀 NEW: Broadcast Announcements Table
-        `CREATE TABLE IF NOT EXISTS announcements (
-            id SERIAL PRIMARY KEY, message TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );`
     ];
     
@@ -93,8 +103,8 @@ async function autoHealDatabase() {
     try {
         const geoCheck = await db.query('SELECT * FROM geofence');
         if (!geoCheck || (geoCheck.rows && geoCheck.rows.length === 0)) {
-            await db.query('INSERT INTO geofence (geofence_id, latitude, longitude, radius_meters) VALUES (1, 0, 0, 50000000)');
-            console.log(`✅ Default Global Geofence created for testing!`);
+            await db.query('INSERT INTO geofence (geofence_id, latitude, longitude, radius_meters, support_phone, support_email) VALUES (1, 0, 0, 50000000, $1, $2)', ['+91 98765 43210', 'hr@geopoint.com']);
+            console.log(`✅ Default Global Geofence & Settings created for testing!`);
         }
 
         const adminCheck = await db.query('SELECT * FROM admin_users');
@@ -137,7 +147,6 @@ function generatePremiumEmailTemplate(name, otp, role) {
     <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; padding: 40px 20px; margin: 0;">
         <div style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0;">
             
-            <!-- Premium CSS Logo Header -->
             <div style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); padding: 30px 20px; text-align: center;">
                 <div style="margin: 0 auto 12px auto; width: 56px; height: 56px; background: #ffffff; border-radius: 14px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15);">
                     <table role="presentation" width="100%" height="100%" cellpadding="0" cellspacing="0" border="0" style="height: 56px; width: 56px;">
@@ -152,20 +161,17 @@ function generatePremiumEmailTemplate(name, otp, role) {
                 <p style="color: #bfdbfe; margin: 6px 0 0 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px;">Account Security Alert</p>
             </div>
             
-            <!-- Body -->
             <div style="padding: 30px 25px;">
                 <h2 style="font-size: 16px; color: #0f172a; font-weight: 700; margin: 0 0 12px 0;">Hello ${name},</h2>
                 <p style="color: #475569; font-size: 13px; line-height: 1.6; margin-bottom: 20px;">
                     We received a request to verify your GeoPoint <b>${role}</b> identity. Please use the secure authentication code below to complete your process.
                 </p>
                 
-                <!-- OTP Box (Compact) -->
                 <div style="background-color: #f8fafc; border: 1px dashed #94a3b8; border-radius: 12px; padding: 16px; text-align: center; margin: 24px auto; max-width: 250px;">
                     <p style="margin: 0 0 6px 0; font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">Verification Code</p>
                     <span style="font-family: 'Courier New', Courier, monospace; font-size: 28px; font-weight: 900; letter-spacing: 8px; color: #1e40af; display: block; margin-left: 8px;">${otp}</span>
                 </div>
                 
-                <!-- Security Notice -->
                 <div style="background-color: #fff1f2; border-left: 4px solid #e11d48; padding: 14px; border-radius: 0 8px 8px 0; margin-top: 24px;">
                     <h3 style="font-size: 12px; color: #be123c; margin: 0 0 6px 0; font-weight: 700; text-transform: uppercase;">Security Notice</h3>
                     <ul style="color: #881337; font-size: 12px; line-height: 1.5; padding-left: 18px; margin: 0;">
@@ -176,7 +182,6 @@ function generatePremiumEmailTemplate(name, otp, role) {
                 </div>
             </div>
             
-            <!-- Footer -->
             <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #f1f5f9;">
                 <p style="color: #94a3b8; font-size: 11px; margin: 0; line-height: 1.5;">
                     This is an automated security message generated by<br><b>GeoPoint Enterprise HR System</b>.<br>© ${new Date().getFullYear()} All rights reserved.
@@ -363,6 +368,18 @@ app.get('/api/broadcast', async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// 🚀 NEW: ROUTE FOR MOBILE APP TO FETCH HR CONTACTS 🚀
+app.get('/api/settings', async (req, res) => {
+    try {
+        // BUG FIX: Added this route inside Mobile APIs section, fetching all columns
+        const result = await db.query('SELECT * FROM geofence WHERE geofence_id = 1');
+        const settings = extractFirstRecord(result.rows);
+        res.json({
+            phone: settings?.support_phone || '+91 00000 00000',
+            email: settings?.support_email || 'admin@company.com'
+        });
+    } catch (err) { res.status(500).json({ error: err.message }); }
+});
 
 // ==========================================
 // --- SECURE ADMIN ROUTES ---
@@ -456,7 +473,6 @@ app.post('/api/admin/users', async (req, res) => {
                     <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; padding: 40px 20px; margin: 0;">
                         <div style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0;">
                             
-                            <!-- Premium CSS Logo Header -->
                             <div style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); padding: 30px 20px; text-align: center;">
                                 <div style="margin: 0 auto 16px auto; width: 56px; height: 56px; background: #ffffff; border-radius: 14px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15);">
                                     <table role="presentation" width="100%" height="100%" cellpadding="0" cellspacing="0" border="0" style="height: 56px; width: 56px;">
@@ -467,18 +483,16 @@ app.post('/api/admin/users', async (req, res) => {
                                         </tr>
                                     </table>
                                 </div>
-                                <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.5px;">Welcome Aboard!</h1>
-                                <p style="color: #bfdbfe; margin: 6px 0 0 0; font-size: 11px; font-weight: 500;">GeoPoint Enterprise HR System</p>
+                                <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">Welcome Aboard!</h1>
+                                <p style="color: #bfdbfe; margin: 6px 0 0 0; font-size: 12px; font-weight: 500;">GeoPoint Enterprise HR System</p>
                             </div>
                             
-                            <!-- Body -->
                             <div style="padding: 32px 24px;">
-                                <h2 style="font-size: 16px; color: #0f172a; font-weight: 800; margin: 0 0 12px 0;">Hello ${fullName},</h2>
+                                <h2 style="font-size: 18px; color: #0f172a; font-weight: 800; margin: 0 0 12px 0;">Hello ${fullName},</h2>
                                 <p style="color: #475569; font-size: 13px; line-height: 1.6; margin-bottom: 24px;">
                                     We are thrilled to have you join the team! Your official employee profile has been successfully configured in our system. Below are your secure login credentials to access the portal.
                                 </p>
                                 
-                                <!-- Credentials Card (Compact & Centered) -->
                                 <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 0 auto 24px auto; max-width: 320px;">
                                     <h3 style="margin: 0 0 12px 0; font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px; text-align: center;">Access Credentials</h3>
                                     
@@ -501,7 +515,6 @@ app.post('/api/admin/users', async (req, res) => {
                                     <p style="margin: 12px 0 0 0; font-size: 10px; color: #ef4444; font-style: italic; text-align: center;">* Change this upon first login.</p>
                                 </div>
                                 
-                                <!-- App Download Action -->
                                 <div style="text-align: center; margin-top: 24px;">
                                     <p style="color: #475569; font-size: 12px; margin-bottom: 12px; font-weight: 500;">Ready to get started? Download your mobile app below:</p>
                                     <a href="${apkUrl}" style="display: inline-block; background: linear-gradient(135deg, #2563eb, #4f46e5); color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-weight: 700; font-size: 13px; box-shadow: 0 4px 12px 0 rgba(37, 99, 235, 0.3); border: 1px solid #1d4ed8;">
@@ -510,7 +523,6 @@ app.post('/api/admin/users', async (req, res) => {
                                 </div>
                             </div>
                             
-                            <!-- Footer -->
                             <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #f1f5f9;">
                                 <p style="color: #94a3b8; font-size: 11px; margin: 0; line-height: 1.5;">
                                     For any technical assistance, please contact the HR or IT administration.<br>© ${new Date().getFullYear()} GeoPoint Systems.
@@ -552,18 +564,22 @@ app.post('/api/admin/reset-device/:userId', async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.get('/api/admin/geofence', async (req, res) => {
+// 🚀 NEW: COMBINED SETTINGS ROUTES (Geofence + HR Contacts) 🚀
+app.get('/api/admin/settings', async (req, res) => {
     try {
         const result = await db.query('SELECT * FROM geofence WHERE geofence_id = 1');
-        res.json(extractFirstRecord(result.rows) || { latitude: 0, longitude: 0, radius_meters: 50 });
+        res.json(extractFirstRecord(result.rows) || { latitude: 0, longitude: 0, radius_meters: 50, support_phone: '', support_email: '' });
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.put('/api/admin/geofence', async (req, res) => {
+app.put('/api/admin/settings', async (req, res) => {
     try {
-        const { latitude, longitude, radius } = req.body;
-        await db.query('UPDATE geofence SET latitude = $1, longitude = $2, radius_meters = $3 WHERE geofence_id = 1', [latitude, longitude, radius]);
-        res.json({ message: 'Geofence updated successfully!' });
+        const { latitude, longitude, radius, supportPhone, supportEmail } = req.body;
+        await db.query(
+            'UPDATE geofence SET latitude = $1, longitude = $2, radius_meters = $3, support_phone = $4, support_email = $5 WHERE geofence_id = 1', 
+            [latitude, longitude, radius, supportPhone, supportEmail]
+        );
+        res.json({ message: 'System settings updated successfully!' });
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
@@ -637,8 +653,7 @@ app.put('/api/admin/leaves/:leaveId', async (req, res) => {
             <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; padding: 40px 20px; margin: 0;">
                 <div style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0;">
                     
-                    <!-- Premium CSS Logo Header -->
-                    <div style="background: ${headerGradient}; padding: 30px 20px; text-align: center;">
+                    <div style="background: ${headerGradient}; padding: 35px 20px; text-align: center;">
                         <div style="margin: 0 auto 16px auto; width: 56px; height: 56px; background: #ffffff; border-radius: 14px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15);">
                             <table role="presentation" width="100%" height="100%" cellpadding="0" cellspacing="0" border="0" style="height: 56px; width: 56px;">
                                 <tr>
@@ -653,15 +668,13 @@ app.put('/api/admin/leaves/:leaveId', async (req, res) => {
                         </h1>
                     </div>
                     
-                    <!-- Body -->
                     <div style="padding: 32px 24px;">
-                        <h2 style="font-size: 16px; color: #0f172a; font-weight: 700; margin: 0 0 12px 0;">Hi ${user.full_name},</h2>
-                        <p style="color: #475569; font-size: 13px; line-height: 1.6; margin-bottom: 24px;">
+                        <h2 style="font-size: 18px; color: #0f172a; font-weight: 700; margin: 0 0 12px 0;">Hi ${user.full_name},</h2>
+                        <p style="color: #475569; font-size: 14px; line-height: 1.6; margin-bottom: 24px;">
                             ${introMsg}
                         </p>
                         
-                        <!-- Leave Details Card (Compact & Centered) -->
-                        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 0 auto 20px auto; max-width: 320px;">
+                        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin: 0 auto 20px auto; max-width: 320px;">
                             <div style="text-align: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 10px;">
                                 <h3 style="margin: 0 0 6px 0; font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">Leave Summary</h3>
                                 <span style="background-color: ${badgeBg}; color: ${badgeText}; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 800; text-transform: uppercase; display: inline-block;">${status}</span>
@@ -684,7 +697,6 @@ app.put('/api/admin/leaves/:leaveId', async (req, res) => {
                         </div>
                     </div>
                     
-                    <!-- Footer -->
                     <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #f1f5f9;">
                         <p style="color: #94a3b8; font-size: 11px; margin: 0; line-height: 1.5;">
                             This is an automated notification from your GeoPoint HR System.<br>Please do not reply directly to this email.

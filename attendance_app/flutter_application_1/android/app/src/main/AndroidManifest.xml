@@ -9,6 +9,25 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
 
+    <!-- 🚀 BROWSER / EMAIL / DIALER FIX FOR ANDROID 11+ 🚀 -->
+    <queries>
+        <!-- Email ke liye -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+        <!-- Phone call ke liye -->
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <!-- Web links (Browser) ke liye (optional but recommended) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <application
         android:label="attendance_app"
         android:name="${applicationName}"
