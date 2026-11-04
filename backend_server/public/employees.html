@@ -14,253 +14,131 @@
     
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Leaflet Map CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet Search (Geocoder) Plugin -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
     
     <!-- Tailwind Config for Dark Mode -->
     <script>
-        tailwind.config = { 
-            darkMode: 'class', 
-            theme: { 
-                extend: { 
-                    fontFamily: { sans: ['Inter', 'sans-serif'] } 
-                } 
-            } 
-        };
-        if (localStorage.getItem('theme') === 'dark') {
-            document.documentElement.classList.add('dark');
-        }
+        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
     </script>
     
     <style>
-        body { 
-            font-family: 'Inter', sans-serif; 
-        }
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
         
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar { 
-            width: 6px; 
-            height: 6px; 
-        }
-        ::-webkit-scrollbar-track { 
-            background: transparent; 
-        }
-        ::-webkit-scrollbar-thumb { 
-            background: #cbd5e1; 
-            border-radius: 10px; 
-        }
-        .dark ::-webkit-scrollbar-thumb { 
-            background: #475569; 
-        }
-        
-        /* Chart Background Grid */
-        .chart-bg { 
-            background-image: radial-gradient(#e2e8f0 1.5px, transparent 1.5px); 
-            background-size: 24px 24px; 
-        }
-        .dark .chart-bg { 
-            background-image: radial-gradient(#1e293b 1.5px, transparent 1.5px); 
-        }
+        .chart-bg { background-image: radial-gradient(#e2e8f0 1.5px, transparent 1.5px); background-size: 24px 24px; }
+        .dark .chart-bg { background-image: radial-gradient(#1e293b 1.5px, transparent 1.5px); }
 
-        /* 🚀 BULLETPROOF MODAL CSS 🚀 */
         .super-modal {
-            position: fixed; 
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: rgba(15, 23, 42, 0.7); 
-            backdrop-filter: blur(8px);
-            z-index: 999999 !important; 
-            display: none; 
-            align-items: center; 
-            justify-content: center;
-            padding: 1rem; 
-            opacity: 0; 
-            transition: opacity 0.2s ease-out;
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(15, 23, 42, 0.7); backdrop-filter: blur(8px);
+            z-index: 999999 !important; display: none; align-items: center; justify-content: center;
+            padding: 1rem; opacity: 0; transition: opacity 0.2s ease-out;
         }
-        .super-modal.active { 
-            display: flex; 
-            opacity: 1; 
-        }
+        .super-modal.active { display: flex; opacity: 1; }
         .super-modal-content {
-            background-color: white; 
-            border-radius: 1.5rem; 
-            width: 100%; 
-            max-height: 90vh;
-            overflow-y: auto; 
-            transform: scale(0.95); 
-            transition: transform 0.2s ease-out;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); 
-            display: flex; 
-            flex-direction: column;
+            background-color: white; border-radius: 1.5rem; width: 100%; max-height: 90vh;
+            overflow-y: auto; transform: scale(0.95); transition: transform 0.2s ease-out;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column;
         }
         .dark .super-modal-content { background-color: #1e293b; color: white; }
         .super-modal.active .super-modal-content { transform: scale(1); }
 
-        /* 🚀 FORCE TOAST ON TOP 🚀 */
-        #toast-container {
-            z-index: 2147483647 !important; 
-        }
+        /* MAP MODAL SPECIFIC CSS */
+        #map-modal .super-modal-content { width: 95vw !important; max-width: 1200px !important; height: 90vh !important; padding: 0; overflow: hidden; }
+        #geofence-map { height: 100%; width: 100%; border-radius: 0 0 1.5rem 1.5rem; z-index: 1; }
 
-        /* 🚀 EXTRA SMOOTH SHIMMER ANIMATION 🚀 */
-        @keyframes shimmer-pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.4; }
-        }
-        .animate-shimmer {
-            animation: shimmer-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        }
+        #toast-container { z-index: 2147483647 !important; }
+        @keyframes shimmer-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .animate-shimmer { animation: shimmer-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
     </style>
 </head>
 <body class="bg-[#F8FAFC] dark:bg-slate-900 text-slate-800 dark:text-slate-200 transition-colors duration-300 relative min-h-screen flex flex-col selection:bg-blue-200 selection:text-blue-900">
     
-    <!-- Background Grid -->
     <div class="fixed inset-0 pointer-events-none z-0 chart-bg opacity-50"></div>
-    
-    <!-- Debug Logger & Toast Container -->
     <div id="debug-logger" class="hidden bg-red-600 text-white p-3 font-mono text-xs fixed bottom-0 w-full z- shadow-lg border-t-4 border-red-800"></div>
     <div id="toast-container" class="fixed bottom-10 right-5 flex flex-col gap-3 min-w-[320px] max-w-sm pointer-events-none"></div>
 
-    <!-- 🚀 TOP NAVIGATION BAR (PROFESSIONAL SAAS UI) 🚀 -->
     <header class="sticky top-0 z-40 w-full bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-700/50 shadow-sm">
         <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-20">
-                
-                <!-- Left Side: Logo & Navigation -->
                 <div class="flex items-center gap-10">
                     <a href="/dashboard" class="flex items-center gap-3 group">
-                        <!-- 🚀 PREMIUM "G." LOGO 🚀 -->
                         <div class="w-10 h-10 bg-[#0B1121] border border-slate-700/50 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(165,180,252,0.15)] group-hover:scale-105 transition-transform relative overflow-hidden">
                             <div class="absolute bottom-0 inset-x-0 h-1/2 bg-[#A5B4FC]/20 blur-md"></div>
                             <div class="relative flex items-baseline font-black z-10" style="font-family: 'Arial Black', sans-serif; margin-top: 2px;">
-                                <span class="text-[22px] leading-none text-[#A5B4FC] tracking-tighter">G</span>
-                                <span class="text-[18px] leading-none text-[#6EE7B7] -ml-0.5">.</span>
+                                <span class="text-[22px] leading-none text-[#A5B4FC] tracking-tighter">G</span><span class="text-[18px] leading-none text-[#6EE7B7] -ml-0.5">.</span>
                             </div>
                         </div>
                         <span class="text-2xl font-black tracking-tight text-slate-800 dark:text-white">GeoPoint</span>
                     </a>
-                    
-                    <!-- Desktop Nav Links (Pill Style) -->
                     <nav class="hidden md:flex items-center space-x-1">
-                        <a href="/dashboard" class="px-5 py-2.5 rounded-full bg-blue-50/80 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-bold border border-blue-100/50 dark:border-blue-800/50 transition-all flex items-center text-sm shadow-sm">
-                            <i class="fas fa-chart-pie mr-2.5 text-[15px]"></i> Dashboard
-                        </a>
-                        <a href="/attendance" class="px-5 py-2.5 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800 font-semibold transition-all flex items-center text-sm">
-                            <i class="fas fa-clock mr-2.5 text-[15px]"></i> Attendance
-                        </a>
-                        <a href="/leaves" class="px-5 py-2.5 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800 font-semibold transition-all flex items-center text-sm">
-                            <i class="fas fa-calendar-alt mr-2.5 text-[15px]"></i> Leaves
-                        </a>
+                        <a href="/dashboard" class="px-5 py-2.5 rounded-full bg-blue-50/80 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-bold border border-blue-100/50 dark:border-blue-800/50 transition-all flex items-center text-sm shadow-sm"><i class="fas fa-chart-pie mr-2.5 text-[15px]"></i> Dashboard</a>
+                        <a href="/attendance" class="px-5 py-2.5 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800 font-semibold transition-all flex items-center text-sm"><i class="fas fa-clock mr-2.5 text-[15px]"></i> Attendance</a>
+                        <a href="/leaves" class="px-5 py-2.5 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800 font-semibold transition-all flex items-center text-sm"><i class="fas fa-calendar-alt mr-2.5 text-[15px]"></i> Leaves</a>
                     </nav>
                 </div>
-                
-                <!-- Right Side: Pro Actions & Profile -->
                 <div class="flex items-center space-x-3.5">
-                    
-                    <!-- Live Badge + Clock -->
                     <div class="hidden lg:flex items-center mr-4 px-4 py-1.5 rounded-full bg-green-50/80 dark:bg-green-500/10 border border-green-200/80 dark:border-green-500/20 shadow-sm">
-                        <span class="relative flex h-2.5 w-2.5 mr-2.5">
-                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
-                        </span>
+                        <span class="relative flex h-2.5 w-2.5 mr-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span></span>
                         <span class="text-[11px] font-extrabold text-green-600 dark:text-green-400 uppercase tracking-widest">Live</span>
                         <div class="w-px h-3.5 bg-green-200 dark:bg-green-800 mx-3"></div>
                         <span id="live-clock" class="text-[12px] font-bold text-slate-500 dark:text-slate-400 tracking-wide font-mono">00:00:00 PM</span>
                     </div>
-
-                    <!-- Action Icons -->
-                    <button onclick="openBroadcastModal()" class="relative w-10 h-10 flex items-center justify-center rounded-full bg-slate-100/80 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:bg-slate-700/50 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-indigo-400 transition-all" title="Send Broadcast">
-                        <i class="fas fa-bullhorn text-[15px]"></i>
-                    </button>
-
-                    <button onclick="openSettingsModal()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100/80 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:bg-slate-700/50 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-blue-400 transition-all" title="System Settings">
-                        <i class="fas fa-cog text-[15px]"></i>
-                    </button>
-                    
-                    <button onclick="manualRefresh()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100/80 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:bg-slate-700/50 dark:text-slate-400 transition-all" title="Refresh Data">
-                        <i id="sync-icon" class="fas fa-sync-alt text-[15px]"></i>
-                    </button>
-                    
-                    <button onclick="toggleTheme()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100/80 text-slate-500 dark:bg-slate-700/50 dark:text-slate-400 hover:text-yellow-500 transition-all" title="Toggle Theme">
-                        <i id="theme-icon" class="fas fa-moon text-[15px]"></i>
-                    </button>
-                    
+                    <button onclick="openBroadcastModal()" class="relative w-10 h-10 flex items-center justify-center rounded-full bg-slate-100/80 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:bg-slate-700/50 dark:text-slate-400 transition-all"><i class="fas fa-bullhorn text-[15px]"></i></button>
+                    <button onclick="openSettingsModal()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100/80 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:bg-slate-700/50 dark:text-slate-400 transition-all"><i class="fas fa-cog text-[15px]"></i></button>
+                    <button onclick="manualRefresh()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100/80 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:bg-slate-700/50 dark:text-slate-400 transition-all"><i id="sync-icon" class="fas fa-sync-alt text-[15px]"></i></button>
+                    <button onclick="toggleTheme()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100/80 text-slate-500 dark:bg-slate-700/50 dark:text-slate-400 hover:text-yellow-500 transition-all"><i id="theme-icon" class="fas fa-moon text-[15px]"></i></button>
                     <div class="h-6 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
-                    
-                    <!-- Admin Profile Dropdown -->
                     <div class="relative" id="profile-menu">
                         <button onclick="toggleProfileDropdown(event)" class="flex items-center gap-2 focus:outline-none hover:opacity-80 transition-opacity">
-                            <div class="w-10 h-10 rounded-full bg-slate-700 dark:bg-slate-600 text-white flex items-center justify-center font-extrabold shadow-sm border border-slate-100 dark:border-slate-700">
-                                A
-                            </div>
+                            <div class="w-10 h-10 rounded-full bg-slate-700 dark:bg-slate-600 text-white flex items-center justify-center font-extrabold shadow-sm border border-slate-100 dark:border-slate-700">A</div>
                         </button>
-                        
-                        <!-- Dropdown Menu (Professional) -->
                         <div id="profile-dropdown" class="hidden absolute right-0 mt-3 w-64 rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 z-50 opacity-0 transform scale-95 transition-all duration-200 origin-top-right">
-                            <div class="p-5 border-b border-slate-50 dark:border-slate-700/50">
-                                <p class="text-[15px] text-slate-900 dark:text-white font-extrabold tracking-tight">Administrator</p>
-                                <p class="text-[13px] font-medium text-slate-500 truncate mt-0.5">admin@geopoint.com</p>
-                            </div>
+                            <div class="p-5 border-b border-slate-50 dark:border-slate-700/50"><p class="text-[15px] text-slate-900 dark:text-white font-extrabold tracking-tight">Administrator</p><p class="text-[13px] font-medium text-slate-500 truncate mt-0.5">admin@geopoint.com</p></div>
                             <div class="p-2">
-                                <button onclick="openSettingsModal()" class="w-full text-left flex items-center px-4 py-3 text-[14px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-xl transition-colors">
-                                    <i class="fas fa-cog w-5 mr-3 text-slate-400 text-lg"></i> Settings
-                                </button>
-                                <button onclick="logoutAdmin()" class="w-full text-left flex items-center px-4 py-3 text-[14px] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors mt-0.5">
-                                    <i class="fas fa-sign-out-alt w-5 mr-3 text-red-500 text-lg"></i> Secure Logout
-                                </button>
+                                <button onclick="openSettingsModal()" class="w-full text-left flex items-center px-4 py-3 text-[14px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-xl transition-colors"><i class="fas fa-cog w-5 mr-3 text-slate-400 text-lg"></i> Settings</button>
+                                <button onclick="logoutAdmin()" class="w-full text-left flex items-center px-4 py-3 text-[14px] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors mt-0.5"><i class="fas fa-sign-out-alt w-5 mr-3 text-red-500 text-lg"></i> Secure Logout</button>
                             </div>
                         </div>
                     </div>
-
                 </div>
             </div>
         </div>
-        
-        <!-- Mobile Bottom Nav -->
         <div class="md:hidden border-t border-slate-200 dark:border-slate-700/50 bg-white dark:bg-slate-800 w-full fixed bottom-0 z-50 pb-safe">
             <nav class="flex justify-around p-2">
-                <a href="/dashboard" class="flex flex-col items-center p-2 text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-slate-700 rounded-xl flex-1 mx-1 text-center">
-                    <i class="fas fa-chart-pie mb-1.5 text-lg"></i><span class="text-[10px]">Dashboard</span>
-                </a>
-                <a href="/attendance" class="flex flex-col items-center p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 font-semibold flex-1 mx-1 text-center transition-colors">
-                    <i class="fas fa-clock mb-1.5 text-lg"></i><span class="text-[10px]">Attendance</span>
-                </a>
-                <a href="/leaves" class="flex flex-col items-center p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 font-semibold flex-1 mx-1 text-center transition-colors">
-                    <i class="fas fa-calendar-alt mb-1.5 text-lg"></i><span class="text-[10px]">Leaves</span>
-                </a>
+                <a href="/dashboard" class="flex flex-col items-center p-2 text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-slate-700 rounded-xl flex-1 mx-1 text-center"><i class="fas fa-chart-pie mb-1.5 text-lg"></i><span class="text-[10px]">Dashboard</span></a>
+                <a href="/attendance" class="flex flex-col items-center p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 font-semibold flex-1 mx-1 text-center transition-colors"><i class="fas fa-clock mb-1.5 text-lg"></i><span class="text-[10px]">Attendance</span></a>
+                <a href="/leaves" class="flex flex-col items-center p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 font-semibold flex-1 mx-1 text-center transition-colors"><i class="fas fa-calendar-alt mb-1.5 text-lg"></i><span class="text-[10px]">Leaves</span></a>
             </nav>
         </div>
     </header>
 
-    <!-- Main Content -->
     <main class="flex-1 w-full max-w-[1400px] mx-auto p-4 sm:p-6 lg:p-8 relative z-10 pb-24 md:pb-8">
-        
-        <!-- KPI Cards (Clean SaaS Style) -->
+        <!-- KPI Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-             <!-- KPI 1 -->
-             <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl p-7 rounded-[2rem] shadow-sm hover:shadow-md border border-slate-100/80 dark:border-slate-700/50 flex items-center transition-shadow">
-                 <div class="bg-blue-50/80 text-blue-500 dark:bg-blue-500/10 dark:text-blue-400 rounded-2xl w-16 h-16 flex items-center justify-center mr-6 shadow-sm border border-blue-100/50 dark:border-blue-500/20">
-                     <i class="fas fa-users text-2xl"></i>
-                 </div>
+             <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl p-7 rounded-[2rem] shadow-sm border border-slate-100/80 dark:border-slate-700/50 flex items-center transition-shadow">
+                 <div class="bg-blue-50/80 text-blue-500 dark:bg-blue-500/10 dark:text-blue-400 rounded-2xl w-16 h-16 flex items-center justify-center mr-6 shadow-sm border border-blue-100/50 dark:border-blue-500/20"><i class="fas fa-users text-2xl"></i></div>
                  <div>
                      <h3 class="text-slate-500 dark:text-slate-400 text-[11px] font-bold uppercase tracking-[0.1em] mb-1.5">Total Employees</h3>
-                     <div class="min-h-[40px] flex items-center">
-                         <div id="total-employees" class="text-[40px] leading-none font-black text-slate-800 dark:text-white tracking-tight">
-                             <!-- 🚀 SHIMMER FOR KPI 🚀 -->
-                             <div class="h-9 w-16 bg-slate-200 dark:bg-slate-700 rounded-lg animate-shimmer"></div>
-                         </div>
-                     </div>
+                     <div class="min-h-[40px] flex items-center"><div id="total-employees" class="text-[40px] leading-none font-black text-slate-800 dark:text-white tracking-tight"><div class="h-9 w-16 bg-slate-200 dark:bg-slate-700 rounded-lg animate-shimmer"></div></div></div>
                  </div>
              </div>
-             <!-- KPI 2 -->
-             <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl p-7 rounded-[2rem] shadow-sm hover:shadow-md border border-slate-100/80 dark:border-slate-700/50 flex items-center transition-shadow">
-                <div class="bg-amber-50/80 text-amber-500 dark:bg-amber-500/10 dark:text-amber-400 rounded-2xl w-16 h-16 flex items-center justify-center mr-6 shadow-sm border border-amber-100/50 dark:border-amber-500/20">
-                    <i class="fas fa-clock text-2xl"></i>
-                </div>
+             <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl p-7 rounded-[2rem] shadow-sm border border-slate-100/80 dark:border-slate-700/50 flex items-center transition-shadow">
+                <div class="bg-amber-50/80 text-amber-500 dark:bg-amber-500/10 dark:text-amber-400 rounded-2xl w-16 h-16 flex items-center justify-center mr-6 shadow-sm border border-amber-100/50 dark:border-amber-500/20"><i class="fas fa-clock text-2xl"></i></div>
                 <div>
                     <h3 class="text-slate-500 dark:text-slate-400 text-[11px] font-bold uppercase tracking-[0.1em] mb-1.5">Pending Leaves</h3>
-                    <div class="min-h-[40px] flex items-center">
-                        <div id="pending-leaves" class="text-[40px] leading-none font-black text-slate-800 dark:text-white tracking-tight">
-                            <!-- 🚀 SHIMMER FOR KPI 🚀 -->
-                            <div class="h-9 w-12 bg-slate-200 dark:bg-slate-700 rounded-lg animate-shimmer"></div>
-                        </div>
-                    </div>
+                    <div class="min-h-[40px] flex items-center"><div id="pending-leaves" class="text-[40px] leading-none font-black text-slate-800 dark:text-white tracking-tight"><div class="h-9 w-12 bg-slate-200 dark:bg-slate-700 rounded-lg animate-shimmer"></div></div></div>
                 </div>
             </div>
         </div>
@@ -273,15 +151,8 @@
                     <span class="text-[10px] font-extrabold px-3 py-1.5 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-full uppercase tracking-wider">Weekly</span>
                 </div>
                 <div class="relative flex-1 w-full min-h-[250px] rounded-xl">
-                    <!-- 🚀 SHIMMER FOR BAR CHART 🚀 -->
                     <div id="bar-skeleton" class="absolute inset-0 flex items-end justify-between pb-8 pt-4 px-6 animate-shimmer z-10 bg-white/50 dark:bg-slate-800/50 backdrop-blur-[2px]">
-                        <div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[40%] rounded-t-lg"></div>
-                        <div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[70%] rounded-t-lg"></div>
-                        <div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[50%] rounded-t-lg"></div>
-                        <div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[90%] rounded-t-lg"></div>
-                        <div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[60%] rounded-t-lg"></div>
-                        <div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[30%] rounded-t-lg"></div>
-                        <div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[80%] rounded-t-lg"></div>
+                        <div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[40%] rounded-t-lg"></div><div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[70%] rounded-t-lg"></div><div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[50%] rounded-t-lg"></div><div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[90%] rounded-t-lg"></div><div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[60%] rounded-t-lg"></div><div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[30%] rounded-t-lg"></div><div class="w-[8%] bg-slate-200 dark:bg-slate-700 h-[80%] rounded-t-lg"></div>
                     </div>
                     <canvas id="attendanceChart" class="relative z-20"></canvas>
                 </div>
@@ -289,10 +160,7 @@
             <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl p-7 rounded-[2rem] shadow-sm border border-slate-100/80 dark:border-slate-700/50 flex flex-col">
                 <h2 class="text-[17px] font-extrabold mb-8 text-slate-800 dark:text-white tracking-tight">Leave Requests</h2>
                 <div class="relative flex-1 w-full flex justify-center items-center min-h-[250px]">
-                    <!-- 🚀 SHIMMER FOR PIE CHART 🚀 -->
-                    <div id="pie-skeleton" class="absolute inset-0 flex justify-center items-center animate-shimmer z-10 bg-white/50 dark:bg-slate-800/50 backdrop-blur-[2px]">
-                        <div class="w-48 h-48 rounded-full border-[20px] border-slate-200 dark:border-slate-700"></div>
-                    </div>
+                    <div id="pie-skeleton" class="absolute inset-0 flex justify-center items-center animate-shimmer z-10 bg-white/50 dark:bg-slate-800/50 backdrop-blur-[2px]"><div class="w-48 h-48 rounded-full border-[20px] border-slate-200 dark:border-slate-700"></div></div>
                     <canvas id="leavesChart" class="relative z-20"></canvas>
                 </div>
             </div>
@@ -302,27 +170,17 @@
         <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-[2rem] shadow-sm border border-slate-100/80 dark:border-slate-700/50 mb-8 overflow-hidden flex flex-col relative">
             <div class="p-6 md:p-8 border-b border-slate-100 dark:border-slate-700/50 flex flex-col md:flex-row justify-between items-center gap-5 bg-white dark:bg-slate-800/50">
                 <h2 class="text-xl font-black text-slate-800 dark:text-white flex items-center gap-3 tracking-tight">
-                    <div class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800">
-                        <i class="fas fa-address-book text-[13px]"></i>
-                    </div> 
-                    Employee Directory
+                    <div class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800"><i class="fas fa-address-book text-[13px]"></i></div> Employee Directory
                 </h2>
-                
                 <div class="relative flex-1 max-w-md w-full md:mx-4 group">
                     <i class="fas fa-search text-slate-400 group-focus-within:text-blue-500 absolute left-4 top-1/2 transform -translate-y-1/2 transition-colors"></i>
                     <input type="text" id="employeeSearch" onkeyup="filterEmployees()" class="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-2xl bg-slate-50 shadow-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white dark:bg-slate-900/50 dark:border-slate-600 dark:focus:border-blue-500 dark:text-white outline-none font-medium transition-all" placeholder="Search by name or email...">
                 </div>
-                
                 <div class="flex space-x-3 w-full md:w-auto">
-                    <button onclick="openManualModal()" class="flex-1 md:flex-none bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 py-3 px-5 rounded-2xl text-[13px] font-extrabold dark:bg-slate-800 dark:border-slate-600 dark:text-slate-300 dark:hover:text-white shadow-sm flex items-center justify-center transition-all">
-                        <i class="fas fa-pen-alt mr-2 opacity-70"></i>Manual Entry
-                    </button>
-                    <button onclick="openAddEmployeeModal()" class="flex-1 md:flex-none bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-2xl text-[13px] font-extrabold shadow-[0_8px_20px_-6px_rgba(37,99,235,0.4)] flex items-center justify-center transition-all">
-                        <i class="fas fa-plus mr-2"></i> Add Employee
-                    </button>
+                    <button onclick="openManualModal()" class="flex-1 md:flex-none bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 py-3 px-5 rounded-2xl text-[13px] font-extrabold dark:bg-slate-800 dark:border-slate-600 dark:text-slate-300 dark:hover:text-white shadow-sm flex items-center justify-center transition-all"><i class="fas fa-pen-alt mr-2 opacity-70"></i>Manual Entry</button>
+                    <button onclick="openAddEmployeeModal()" class="flex-1 md:flex-none bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-2xl text-[13px] font-extrabold shadow-[0_8px_20px_-6px_rgba(37,99,235,0.4)] flex items-center justify-center transition-all"><i class="fas fa-plus mr-2"></i> Add Employee</button>
                 </div>
             </div>
-            
             <div class="overflow-x-auto">
                 <table class="min-w-full">
                     <thead class="bg-slate-50/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
@@ -334,82 +192,35 @@
                             <th class="py-4 px-6 text-right text-[10px] font-black text-slate-400 uppercase tracking-widest">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="users-table" class="divide-y divide-slate-100 dark:divide-slate-700/50">
-                        <!-- Javascript Skeletons will be injected here during load -->
-                    </tbody>
+                    <tbody id="users-table" class="divide-y divide-slate-100 dark:divide-slate-700/50"></tbody>
                 </table>
             </div>
         </div>
     </main>
 
-    <!-- ========================================================================= -->
-    <!-- 🚀 MODALS (ALL PLACED AT THE END OF BODY) 🚀 -->
-    <!-- ========================================================================= -->
+    <!-- MODALS -->
 
     <!-- 1. VIEW PROFILE MODAL -->
     <div id="view-employee-modal" class="super-modal">
         <div class="super-modal-content max-w-3xl">
             <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-gradient-to-r from-blue-50 to-white dark:from-slate-800 dark:to-slate-800 shrink-0">
-                <div class="flex items-center space-x-4">
-                    <div class="h-12 w-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-extrabold text-xl shadow-md" id="view-avatar">A</div>
-                    <div>
-                        <h3 id="view-title" class="text-xl font-extrabold text-slate-800 dark:text-white tracking-tight">Employee Profile</h3>
-                        <div class="flex items-center gap-2 mt-0.5">
-                            <span class="inline-block w-2 h-2 rounded-full bg-green-500"></span>
-                            <p id="view-subtitle" class="text-xs text-slate-500 font-bold uppercase tracking-wider">ID: #0000</p>
-                        </div>
-                    </div>
-                </div>
-                <button type="button" onclick="closeViewModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 dark:hover:bg-red-500/20 transition-colors">
-                    <i class="fas fa-times"></i>
-                </button>
+                <div class="flex items-center space-x-4"><div class="h-12 w-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-extrabold text-xl shadow-md" id="view-avatar">A</div><div><h3 id="view-title" class="text-xl font-extrabold text-slate-800 dark:text-white tracking-tight">Employee Profile</h3><div class="flex items-center gap-2 mt-0.5"><span class="inline-block w-2 h-2 rounded-full bg-green-500"></span><p id="view-subtitle" class="text-xs text-slate-500 font-bold uppercase tracking-wider">ID: #0000</p></div></div></div>
+                <button type="button" onclick="closeViewModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors"><i class="fas fa-times"></i></button>
             </div>
-            
             <div class="p-6 overflow-y-auto flex-1 space-y-6 bg-slate-50/30 dark:bg-slate-900/20">
                 <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
-                    <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4">
-                        <i class="fas fa-user mr-2"></i>Personal Information
-                    </h4>
+                    <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4"><i class="fas fa-user mr-2"></i>Personal Information</h4>
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Full Name</p><p class="font-semibold text-sm dark:text-white" id="v-name">-</p></div>
-                        <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Father's Name</p><p class="font-semibold text-sm dark:text-white" id="v-father">-</p></div>
-                        <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Date of Birth</p><p class="font-semibold text-sm dark:text-white" id="v-dob">-</p></div>
-                        <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Gender</p><p class="font-semibold text-sm dark:text-white" id="v-gender">-</p></div>
+                        <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Full Name</p><p class="font-semibold text-sm dark:text-white" id="v-name">-</p></div><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Father's Name</p><p class="font-semibold text-sm dark:text-white" id="v-father">-</p></div><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Date of Birth</p><p class="font-semibold text-sm dark:text-white" id="v-dob">-</p></div><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Gender</p><p class="font-semibold text-sm dark:text-white" id="v-gender">-</p></div>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
-                        <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4"><i class="fas fa-envelope mr-2"></i>Contact Details</h4>
-                        <div class="space-y-4">
-                            <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Email</p><p class="font-semibold text-sm dark:text-white break-words" id="v-email">-</p></div>
-                            <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Phone Number</p><p class="font-semibold text-sm dark:text-white" id="v-phone">-</p></div>
-                            <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Address</p><p class="font-semibold text-sm dark:text-white" id="v-address">-</p></div>
-                        </div>
-                    </div>
-                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
-                        <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4"><i class="fas fa-briefcase mr-2"></i>Job Details</h4>
-                        <div class="space-y-4">
-                            <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Designation</p><p class="font-semibold text-sm dark:text-white" id="v-designation">-</p></div>
-                            <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Department</p><p class="font-semibold text-sm dark:text-white" id="v-department">-</p></div>
-                        </div>
-                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm"><h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4"><i class="fas fa-envelope mr-2"></i>Contact Details</h4><div class="space-y-4"><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Email</p><p class="font-semibold text-sm dark:text-white break-words" id="v-email">-</p></div><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Phone Number</p><p class="font-semibold text-sm dark:text-white" id="v-phone">-</p></div><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Address</p><p class="font-semibold text-sm dark:text-white" id="v-address">-</p></div></div></div>
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm"><h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4"><i class="fas fa-briefcase mr-2"></i>Job Details</h4><div class="space-y-4"><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Designation</p><p class="font-semibold text-sm dark:text-white" id="v-designation">-</p></div><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Department</p><p class="font-semibold text-sm dark:text-white" id="v-department">-</p></div></div></div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
-                        <h4 class="text-xs font-extrabold text-red-500 uppercase tracking-wider mb-4"><i class="fas fa-heartbeat mr-2"></i>Emergency Contact</h4>
-                        <div class="space-y-4">
-                            <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Contact Name</p><p class="font-semibold text-sm dark:text-white" id="v-ename">-</p></div>
-                            <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Emergency Phone</p><p class="font-semibold text-sm dark:text-white" id="v-ephone">-</p></div>
-                        </div>
-                    </div>
-                    <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner relative overflow-hidden">
-                        <div class="absolute -right-4 -top-4 opacity-10"><i class="fas fa-shield-alt text-6xl text-white"></i></div>
-                        <h4 class="text-xs font-extrabold text-white uppercase tracking-wider mb-4 relative z-10"><i class="fas fa-lock mr-2"></i>Secure Identity Info</h4>
-                        <div class="space-y-4 relative z-10">
-                            <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Aadhaar Number</p><p class="font-mono font-bold text-sm tracking-widest text-white" id="v-aadhaar">-</p></div>
-                            <div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">PAN Number</p><p class="font-mono font-bold text-sm tracking-widest text-white uppercase" id="v-pan">-</p></div>
-                        </div>
-                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm"><h4 class="text-xs font-extrabold text-red-500 uppercase tracking-wider mb-4"><i class="fas fa-heartbeat mr-2"></i>Emergency Contact</h4><div class="space-y-4"><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Contact Name</p><p class="font-semibold text-sm dark:text-white" id="v-ename">-</p></div><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Emergency Phone</p><p class="font-semibold text-sm dark:text-white" id="v-ephone">-</p></div></div></div>
+                    <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner relative overflow-hidden"><div class="absolute -right-4 -top-4 opacity-10"><i class="fas fa-shield-alt text-6xl text-white"></i></div><h4 class="text-xs font-extrabold text-white uppercase tracking-wider mb-4 relative z-10"><i class="fas fa-lock mr-2"></i>Secure Identity Info</h4><div class="space-y-4 relative z-10"><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Aadhaar Number</p><p class="font-mono font-bold text-sm tracking-widest text-white" id="v-aadhaar">-</p></div><div><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">PAN Number</p><p class="font-mono font-bold text-sm tracking-widest text-white uppercase" id="v-pan">-</p></div></div></div>
                 </div>
             </div>
             <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0 flex justify-end">
@@ -422,112 +233,51 @@
     <div id="employee-modal" class="super-modal">
         <div class="super-modal-content max-w-4xl">
             <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-gradient-to-r from-blue-50 to-white dark:from-slate-800 dark:to-slate-800 shrink-0">
-                <h3 id="modal-title" class="text-xl font-extrabold text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
-                    <i class="fas fa-user-plus text-blue-500"></i> Add New Employee
-                </h3>
-                <button type="button" onclick="closeAddEmployeeModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 dark:hover:bg-red-500/20 transition-colors">
-                    <i class="fas fa-times"></i>
-                </button>
+                <h3 id="modal-title" class="text-xl font-extrabold text-slate-800 dark:text-white tracking-tight flex items-center gap-2"><i class="fas fa-user-plus text-blue-500"></i> Add New Employee</h3>
+                <button type="button" onclick="closeAddEmployeeModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors"><i class="fas fa-times"></i></button>
             </div>
-            
             <form id="employee-form" onsubmit="submitEmployeeForm(event)" class="flex flex-col flex-1 overflow-hidden">
                 <input type="hidden" id="userId">
                 <div class="p-6 overflow-y-auto flex-1 space-y-6 bg-slate-50/30 dark:bg-slate-900/20">
-                    
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                         <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700 pb-2"><i class="fas fa-user-circle mr-2"></i>1. Personal Info</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Full Name *</label>
-                                <input id="fullName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" required />
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Father's Name</label>
-                                <input id="fatherName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" />
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Date of Birth</label>
-                                <input id="dob" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="date" />
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Gender</label>
-                                <select id="gender" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
-                                    <option value="">Select</option>
-                                    <option value="Male">Male</option>
-                                    <option value="Female">Female</option>
-                                    <option value="Other">Other</option>
-                                </select>
-                            </div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Full Name *</label><input id="fullName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" required /></div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Father's Name</label><input id="fatherName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" /></div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Date of Birth</label><input id="dob" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="date" /></div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Gender</label><select id="gender" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
                         </div>
                     </div>
-
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                         <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700 pb-2"><i class="fas fa-address-book mr-2"></i>2. Contact Details</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Email Address *</label>
-                                <input id="email" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="email" required />
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Phone Number</label>
-                                <input id="phone" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="tel" />
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Full Address</label>
-                                <textarea id="address" rows="2" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
-                            </div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Email Address *</label><input id="email" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="email" required /></div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Phone Number</label><input id="phone" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="tel" /></div>
+                            <div class="md:col-span-2"><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Full Address</label><textarea id="address" rows="2" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea></div>
                         </div>
                     </div>
-
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                         <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700 pb-2"><i class="fas fa-briefcase mr-2"></i>3. Job Details</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Role</label>
-                                <input id="designation" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" />
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Department</label>
-                                <select id="department" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
-                                    <option value="">Select Dept</option>
-                                    <option value="IT">IT & Tech</option>
-                                    <option value="HR">HR & Admin</option>
-                                    <option value="Sales">Sales & Marketing</option>
-                                    <option value="Operations">Operations</option>
-                                </select>
-                            </div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Role</label><input id="designation" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" /></div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Department</label><select id="department" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select Dept</option><option value="IT">IT & Tech</option><option value="HR">HR & Admin</option><option value="Sales">Sales & Marketing</option><option value="Operations">Operations</option></select></div>
                         </div>
                     </div>
-
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                         <h4 class="text-xs font-extrabold text-red-500 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700 pb-2"><i class="fas fa-heartbeat mr-2"></i>4. Emergency Contact</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Contact Name</label>
-                                <input id="emergencyName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" />
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Emergency Phone</label>
-                                <input id="emergencyPhone" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="tel" />
-                            </div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Contact Name</label><input id="emergencyName" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" /></div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Emergency Phone</label><input id="emergencyPhone" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="tel" /></div>
                         </div>
                     </div>
-
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                         <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700 pb-2"><i class="fas fa-id-card mr-2"></i>5. Identity / KYC</h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Aadhaar Number</label>
-                                <input id="aadhaar" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" />
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">PAN Number</label>
-                                <input id="pan" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" />
-                            </div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Aadhaar Number</label><input id="aadhaar" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" /></div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">PAN Number</label><input id="pan" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500" type="text" /></div>
                         </div>
                     </div>
                 </div>
-
                 <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0 flex justify-end gap-3 z-10">
                     <button type="button" onclick="closeAddEmployeeModal()" class="px-6 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-bold hover:bg-slate-200 dark:bg-slate-700 dark:border-slate-600 dark:text-white transition-all">Cancel</button>
                     <button type="submit" id="save-employee-btn" class="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-[0_8px_20px_-6px_rgba(37,99,235,0.4)] flex items-center transition-all"><i class="fas fa-check-circle mr-2"></i> Save Profile</button>
@@ -543,7 +293,6 @@
                 <h3 class="text-xl font-extrabold dark:text-white flex items-center gap-2"><i class="fas fa-pen-alt text-blue-500"></i> Manual Entry</h3>
                 <button type="button" onclick="closeManualModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors"><i class="fas fa-times"></i></button>
             </div>
-            
             <form id="manual-attendance-form" onsubmit="submitManualForm(event)" class="flex flex-col flex-1 overflow-hidden">
                 <div class="p-6 space-y-4 bg-slate-50/30 dark:bg-slate-900/20">
                     <input type="text" name="employeeName" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" placeholder="Employee Name" required>
@@ -553,8 +302,7 @@
                         <input type="time" name="time" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" required>
                     </div>
                     <select name="type" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-bold">
-                        <option value="Check-in">📥 Check-in</option>
-                        <option value="Check-out">📤 Check-out</option>
+                        <option value="Check-in">📥 Check-in</option><option value="Check-out">📤 Check-out</option>
                     </select>
                     <textarea name="reason" rows="2" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 resize-none font-medium" placeholder="Reason for manual entry..." required></textarea>
                 </div>
@@ -569,200 +317,147 @@
     <div id="broadcast-modal" class="super-modal">
         <div class="super-modal-content max-w-md">
             <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800 shrink-0">
-                <h3 class="text-xl font-extrabold dark:text-white flex items-center gap-2">
-                    <i class="fas fa-bullhorn text-indigo-500"></i> Send Broadcast
-                </h3>
-                <button type="button" onclick="closeBroadcastModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors">
-                    <i class="fas fa-times"></i>
-                </button>
+                <h3 class="text-xl font-extrabold dark:text-white flex items-center gap-2"><i class="fas fa-bullhorn text-indigo-500"></i> Send Broadcast</h3>
+                <button type="button" onclick="closeBroadcastModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors"><i class="fas fa-times"></i></button>
             </div>
-            
             <form id="broadcast-form" onsubmit="submitBroadcastForm(event)" class="flex flex-col flex-1 overflow-hidden">
                 <div class="p-6 space-y-4 bg-slate-50/30 dark:bg-slate-900/20">
-                    <div class="bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 p-4 rounded-xl text-sm font-medium border border-indigo-200 dark:border-indigo-800/50">
-                        <i class="fas fa-info-circle mr-2"></i>This message will pop up on all employees' mobile screens immediately.
-                    </div>
+                    <div class="bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 p-4 rounded-xl text-sm font-medium border border-indigo-200 dark:border-indigo-800/50"><i class="fas fa-info-circle mr-2"></i>This message will pop up on all employees' mobile screens immediately.</div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Announcement Message</label>
                         <textarea id="broadcastMsg" rows="4" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500 font-medium shadow-sm resize-none" placeholder="e.g. Work from home tomorrow due to heavy rain..." required></textarea>
                     </div>
                 </div>
                 <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0">
-                    <button type="submit" id="save-broadcast-btn" class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3.5 rounded-xl font-bold hover:from-indigo-600 hover:to-purple-700 shadow-[0_8px_20px_-6px_rgba(99,102,241,0.4)] transition-all transform hover:scale-[1.02]">
-                        <i class="fas fa-paper-plane mr-2"></i> Broadcast Message
-                    </button>
+                    <button type="submit" id="save-broadcast-btn" class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3.5 rounded-xl font-bold hover:from-indigo-600 hover:to-purple-700 shadow-[0_8px_20px_-6px_rgba(99,102,241,0.4)] transition-all transform hover:scale-[1.02]"><i class="fas fa-paper-plane mr-2"></i> Broadcast Message</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- 🚀 5. SYSTEM SETTINGS MODAL 🚀 -->
+    <!-- 5. SYSTEM SETTINGS MODAL -->
     <div id="settings-modal" class="super-modal">
         <div class="super-modal-content max-w-lg">
             <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800 shrink-0">
-                <h3 class="text-xl font-extrabold dark:text-white flex items-center gap-2">
-                    <i class="fas fa-cog text-blue-500"></i> System Settings
-                </h3>
-                <button type="button" onclick="closeSettingsModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors">
-                    <i class="fas fa-times"></i>
-                </button>
+                <h3 class="text-xl font-extrabold dark:text-white flex items-center gap-2"><i class="fas fa-cog text-blue-500"></i> System Settings</h3>
+                <button type="button" onclick="closeSettingsModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200 hover:bg-red-100 hover:text-red-600 text-slate-500 dark:bg-slate-700 transition-colors"><i class="fas fa-times"></i></button>
             </div>
             
             <form id="settings-form" onsubmit="submitSettingsForm(event)" class="flex flex-col flex-1 overflow-hidden">
                 <div class="p-6 overflow-y-auto space-y-6 bg-slate-50/30 dark:bg-slate-900/20 max-h-[60vh]">
                     
-                    <!-- Geofence Settings -->
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-4 flex items-center"><i class="fas fa-map-marked-alt text-blue-500 mr-2"></i> Geofence Setup</h4>
+                        <div class="flex justify-between items-center mb-4">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white flex items-center"><i class="fas fa-map-marked-alt text-blue-500 mr-2"></i> Geofence Setup</h4>
+                            <button type="button" onclick="openMapModal()" class="px-4 py-2 bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 rounded-lg text-xs font-bold hover:bg-blue-100 transition-colors border border-blue-200 dark:border-blue-800/50"><i class="fas fa-expand-arrows-alt mr-1.5"></i> Open Full Map</button>
+                        </div>
+                        
                         <div class="space-y-4">
                             <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Office Latitude</label>
-                                    <input type="number" step="any" id="geoLat" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" placeholder="e.g. 28.704060" required>
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Office Longitude</label>
-                                    <input type="number" step="any" id="geoLng" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" placeholder="e.g. 77.102493" required>
-                                </div>
+                                <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Office Latitude</label><input type="number" step="any" id="geoLat" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" placeholder="e.g. 18.447396" required readonly></div>
+                                <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Office Longitude</label><input type="number" step="any" id="geoLng" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" placeholder="e.g. 73.922308" required readonly></div>
                             </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Allowed Radius (Meters)</label>
-                                <input type="number" id="geoRadius" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" placeholder="e.g. 50" required>
-                            </div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Allowed Radius (Meters)</label><input type="number" id="geoRadius" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-medium" placeholder="e.g. 50" required></div>
                         </div>
                     </div>
 
-                    <!-- HR Contact Settings -->
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                         <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-4 flex items-center"><i class="fas fa-headset text-green-500 mr-2"></i> HR / Support Contact</h4>
-                        <div class="bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 p-3 rounded-xl text-xs font-medium border border-green-200 dark:border-green-800/50 mb-4">
-                            <i class="fas fa-info-circle mr-1"></i> These details will be visible in the Employee Mobile App's "Connect HR" section.
-                        </div>
+                        <div class="bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 p-3 rounded-xl text-xs font-medium border border-green-200 dark:border-green-800/50 mb-4"><i class="fas fa-info-circle mr-1"></i> These details will be visible in the Employee Mobile App's "Connect HR" section.</div>
                         <div class="space-y-4">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Support Phone Number</label>
-                                <input type="text" id="supportPhone" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-green-500 font-medium" placeholder="e.g. +91 98765 43210" required>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Support Email Address</label>
-                                <input type="email" id="supportEmail" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-green-500 font-medium" placeholder="e.g. hr@geopoint.com" required>
-                            </div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Support Phone Number</label><input type="text" id="supportPhone" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-green-500 font-medium" placeholder="e.g. +91 98765 43210" required></div>
+                            <div><label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Support Email Address</label><input type="email" id="supportEmail" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-green-500 font-medium" placeholder="e.g. hr@geopoint.com" required></div>
                         </div>
                     </div>
 
                 </div>
                 <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0">
-                    <button type="submit" id="save-settings-btn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3.5 rounded-xl font-bold hover:from-blue-700 hover:to-indigo-700 shadow-[0_8px_20px_-6px_rgba(37,99,235,0.4)] transition-all transform hover:scale-[1.02]">
-                        Save All Settings
-                    </button>
+                    <button type="submit" id="save-settings-btn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3.5 rounded-xl font-bold hover:from-blue-700 hover:to-indigo-700 shadow-[0_8px_20px_-6px_rgba(37,99,235,0.4)] transition-all transform hover:scale-[1.02]">Save All Settings</button>
                 </div>
             </form>
         </div>
     </div>
 
+    <!-- 🚀 6. FULL SCREEN MAP MODAL (WITH LOCATE ME GPS BUTTON) 🚀 -->
+    <div id="map-modal" class="super-modal">
+        <div class="super-modal-content flex flex-col h-full w-full">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 z-10 shrink-0 shadow-sm">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
+                        <i class="fas fa-crosshairs text-blue-500"></i> Pinpoint Office Location
+                    </h3>
+                    <p class="text-xs text-slate-500 font-medium mt-0.5">Use search 🔍, click anywhere, or use your GPS location.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="geolocateMe()" title="Get Current Location" class="px-3.5 py-2 bg-blue-50 text-blue-600 rounded-lg font-bold text-sm hover:bg-blue-100 border border-blue-200 dark:bg-slate-700 dark:border-slate-600 dark:text-blue-400 dark:hover:bg-slate-600 transition-all shadow-sm">
+                        <i class="fas fa-location-arrow"></i>
+                    </button>
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Lat:</span><span id="live-lat" class="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 w-20 truncate">18.447396</span>
+                        <div class="w-px h-3 bg-slate-300 dark:bg-slate-600"></div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Lng:</span><span id="live-lng" class="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 w-20 truncate">73.922308</span>
+                    </div>
+                    <button type="button" onclick="confirmLocation()" class="px-5 py-2 bg-blue-600 text-white rounded-lg font-bold text-sm hover:bg-blue-700 shadow-md transition-all">
+                        <i class="fas fa-check mr-1.5"></i> Confirm
+                    </button>
+                </div>
+            </div>
+            
+            <div class="flex-1 relative w-full h-full bg-slate-100">
+                <div id="geofence-map" class="absolute inset-0"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- ===================================== -->
-    <!-- JAVASCRIPT LOGIC (Fully Expanded)     -->
+    <!-- JAVASCRIPT LOGIC                      -->
     <!-- ===================================== -->
     <script>
         const API_BASE_URL = '/api/admin';
-        let attendanceChartInstance = null;
-        let leavesChartInstance = null;
-        let allEmployeesList = []; 
+        let attendanceChartInstance = null; let leavesChartInstance = null; let allEmployeesList = []; 
 
-        // --- GLOBAL ERROR CATCHER ---
         window.onerror = function(message, source, lineno, colno, error) {
             const logger = document.getElementById('debug-logger');
-            if(logger) {
-                logger.classList.remove('hidden');
-                logger.innerHTML += `[JS Crash] Line ${lineno}: ${message}<br>`;
-            }
+            if(logger) { logger.classList.remove('hidden'); logger.innerHTML += `[JS Crash] Line ${lineno}: ${message}<br>`; }
         };
 
-        // --- TOP BAR & DROPDOWN LOGIC ---
         function toggleProfileDropdown(e) {
-            e.stopPropagation();
-            const dropdown = document.getElementById('profile-dropdown');
+            e.stopPropagation(); const dropdown = document.getElementById('profile-dropdown');
             if(dropdown.classList.contains('hidden')) {
-                dropdown.classList.remove('hidden');
-                setTimeout(() => { 
-                    dropdown.classList.remove('opacity-0', 'scale-95'); 
-                    dropdown.classList.add('opacity-100', 'scale-100'); 
-                }, 10);
+                dropdown.classList.remove('hidden'); setTimeout(() => { dropdown.classList.remove('opacity-0', 'scale-95'); dropdown.classList.add('opacity-100', 'scale-100'); }, 10);
             } else {
-                dropdown.classList.remove('opacity-100', 'scale-100'); 
-                dropdown.classList.add('opacity-0', 'scale-95');
-                setTimeout(() => { 
-                    dropdown.classList.add('hidden'); 
-                }, 200);
+                dropdown.classList.remove('opacity-100', 'scale-100'); dropdown.classList.add('opacity-0', 'scale-95'); setTimeout(() => { dropdown.classList.add('hidden'); }, 200);
             }
         }
 
         document.addEventListener('click', (e) => {
             const dropdown = document.getElementById('profile-dropdown');
             if (dropdown && !dropdown.classList.contains('hidden') && !e.target.closest('#profile-menu')) {
-                dropdown.classList.remove('opacity-100', 'scale-100'); 
-                dropdown.classList.add('opacity-0', 'scale-95');
-                setTimeout(() => { 
-                    dropdown.classList.add('hidden'); 
-                }, 200);
+                dropdown.classList.remove('opacity-100', 'scale-100'); dropdown.classList.add('opacity-0', 'scale-95'); setTimeout(() => { dropdown.classList.add('hidden'); }, 200);
             }
         });
 
-        // --- LIVE CLOCK ---
         function updateLiveClock() {
             const clockEl = document.getElementById('live-clock');
-            if (clockEl) {
-                const now = new Date();
-                clockEl.textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            }
+            if (clockEl) clockEl.textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
-        setInterval(updateLiveClock, 1000);
-        updateLiveClock();
+        setInterval(updateLiveClock, 1000); updateLiveClock();
 
-        // --- UI UTILITIES (TOAST) ---
         function showToast(title, message, type = 'success') {
             const container = document.getElementById('toast-container');
             if (!container) return;
-            
             const toast = document.createElement('div');
             const bgClass = type === 'success' ? 'border-green-500' : 'border-red-500';
             const iconClass = type === 'success' ? 'fas fa-check-circle text-green-500' : 'fas fa-exclamation-circle text-red-500';
-            
             toast.className = `pointer-events-auto flex items-start p-4 bg-white dark:bg-slate-800 border-l-4 ${bgClass} shadow-2xl rounded-xl transition-all duration-500 transform translate-x-full opacity-0 relative w-full`;
-            toast.innerHTML = `
-                <div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg mt-0.5">
-                    <i class="${iconClass} text-xl"></i>
-                </div>
-                <div class="ml-3 pr-6 text-sm font-normal w-full">
-                    <span class="mb-1 text-sm font-bold text-slate-900 dark:text-slate-100 block">${title}</span>
-                    <div class="text-slate-600 dark:text-slate-400 text-xs">${message}</div>
-                </div>
-                <button type="button" class="absolute top-4 right-2 text-slate-400 hover:text-slate-900" onclick="this.parentElement.remove()">
-                    <i class="fas fa-times"></i>
-                </button>
-            `;
-            
+            toast.innerHTML = `<div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg mt-0.5"><i class="${iconClass} text-xl"></i></div><div class="ml-3 pr-6 text-sm font-normal w-full"><span class="mb-1 text-sm font-bold text-slate-900 dark:text-slate-100 block">${title}</span><div class="text-slate-600 dark:text-slate-400 text-xs">${message}</div></div><button type="button" class="absolute top-4 right-2 text-slate-400 hover:text-slate-900" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>`;
             container.appendChild(toast);
-            
-            // Trigger animation
             void toast.offsetWidth; 
-            setTimeout(() => { 
-                toast.classList.remove('translate-x-full', 'opacity-0'); 
-                toast.classList.add('translate-x-0', 'opacity-100'); 
-            }, 10);
-            
-            // Auto remove
-            setTimeout(() => { 
-                toast.classList.remove('translate-x-0', 'opacity-100'); 
-                toast.classList.add('translate-x-full', 'opacity-0'); 
-                setTimeout(() => toast.remove(), 500); 
-            }, 5000);
+            setTimeout(() => { toast.classList.remove('translate-x-full', 'opacity-0'); toast.classList.add('translate-x-0', 'opacity-100'); }, 10);
+            setTimeout(() => { toast.classList.remove('translate-x-0', 'opacity-100'); toast.classList.add('translate-x-full', 'opacity-0'); setTimeout(() => toast.remove(), 500); }, 5000);
         }
 
-        function logoutAdmin() { 
-            sessionStorage.removeItem('adminToken'); 
-            window.location.href = '/admin_login.html'; 
-        }
+        function logoutAdmin() { sessionStorage.removeItem('adminToken'); window.location.href = '/admin_login.html'; }
 
         function toggleTheme() {
             document.documentElement.classList.toggle('dark');
@@ -771,39 +466,14 @@
             if(attendanceChartInstance) loadChartsData();
         }
 
-        // --- MODAL CONTROLS ---
-        function openAddEmployeeModal() {
-            document.getElementById('employee-form').reset(); 
-            document.getElementById('modal-title').innerHTML = '<i class="fas fa-user-plus text-blue-500"></i> Add New Employee';
-            document.getElementById('userId').value = '';
-            document.getElementById('employee-modal').classList.add('active');
-        }
-        function closeAddEmployeeModal() { 
-            document.getElementById('employee-modal').classList.remove('active'); 
-        }
-        
-        function closeViewModal() { 
-            document.getElementById('view-employee-modal').classList.remove('active'); 
-        }
-        
-        function openManualModal() {
-            document.getElementById('manual-attendance-form').reset();
-            document.getElementById('manualDate').value = new Date().toISOString().split('T');
-            document.getElementById('manual-attendance-modal').classList.add('active');
-        }
-        function closeManualModal() { 
-            document.getElementById('manual-attendance-modal').classList.remove('active'); 
-        }
+        function openAddEmployeeModal() { document.getElementById('employee-form').reset(); document.getElementById('modal-title').innerHTML = '<i class="fas fa-user-plus text-blue-500"></i> Add New Employee'; document.getElementById('userId').value = ''; document.getElementById('employee-modal').classList.add('active'); }
+        function closeAddEmployeeModal() { document.getElementById('employee-modal').classList.remove('active'); }
+        function closeViewModal() { document.getElementById('view-employee-modal').classList.remove('active'); }
+        function openManualModal() { document.getElementById('manual-attendance-form').reset(); document.getElementById('manualDate').value = new Date().toISOString().split('T')[0]; document.getElementById('manual-attendance-modal').classList.add('active'); }
+        function closeManualModal() { document.getElementById('manual-attendance-modal').classList.remove('active'); }
+        function openBroadcastModal() { document.getElementById('broadcastMsg').value = ''; document.getElementById('broadcast-modal').classList.add('active'); }
+        function closeBroadcastModal() { document.getElementById('broadcast-modal').classList.remove('active'); }
 
-        function openBroadcastModal() {
-            document.getElementById('broadcastMsg').value = '';
-            document.getElementById('broadcast-modal').classList.add('active');
-        }
-        function closeBroadcastModal() {
-            document.getElementById('broadcast-modal').classList.remove('active');
-        }
-
-        // 🚀 NEW SYSTEM SETTINGS LOGIC 🚀
         async function openSettingsModal() {
             document.getElementById('settings-modal').classList.add('active');
             try {
@@ -816,25 +486,69 @@
                     document.getElementById('supportPhone').value = data.support_phone || '';
                     document.getElementById('supportEmail').value = data.support_email || '';
                 }
-            } catch(e) {
-                console.log('Settings endpoint might need a backend update.');
-            }
+            } catch(e) { console.log('Settings API error'); }
         }
-        
-        function closeSettingsModal() {
-            document.getElementById('settings-modal').classList.remove('active');
+        function closeSettingsModal() { document.getElementById('settings-modal').classList.remove('active'); }
+
+        // --- MAP & GPS CONTROLS ---
+        let tempLat = 18.447396;
+        let tempLng = 73.922308;
+
+        function openMapModal() {
+            document.getElementById('map-modal').classList.add('active');
+            setTimeout(() => {
+                if(window.geofenceMap) {
+                    window.geofenceMap.invalidateSize();
+                    const curLat = parseFloat(document.getElementById('geoLat').value);
+                    const curLng = parseFloat(document.getElementById('geoLng').value);
+                    if(curLat && curLng) {
+                        window.geofenceMap.setView([curLat, curLng], 15);
+                        window.geofenceMarker.setLatLng([curLat, curLng]);
+                        updateLiveCoordinatesDisplay(curLat, curLng);
+                    }
+                }
+            }, 250);
         }
 
-        // --- SEARCH FUNCTION ---
+        function confirmLocation() {
+            document.getElementById('geoLat').value = tempLat.toFixed(6);
+            document.getElementById('geoLng').value = tempLng.toFixed(6);
+            document.getElementById('map-modal').classList.remove('active');
+            showToast('Location Set', 'Coordinates saved successfully. Remember to save settings.', 'success');
+        }
+
+        function updateLiveCoordinatesDisplay(lat, lng) {
+            tempLat = lat; tempLng = lng;
+            const elLat = document.getElementById('live-lat');
+            const elLng = document.getElementById('live-lng');
+            if(elLat) elLat.textContent = lat.toFixed(6);
+            if(elLng) elLng.textContent = lng.toFixed(6);
+        }
+
+        // 🚀 NEW: GET CURRENT LOCATION (GPS) 🚀
+        window.geolocateMe = function() {
+            if (!window.geofenceMap) return;
+            showToast('Fetching Location', 'Requesting GPS access from your browser...', 'success');
+            
+            window.geofenceMap.locate({setView: true, maxZoom: 17});
+            
+            window.geofenceMap.off('locationfound').on('locationfound', function(e) {
+                window.geofenceMarker.setLatLng(e.latlng);
+                updateLiveCoordinatesDisplay(e.latlng.lat, e.latlng.lng);
+                showToast('Success', 'Exact GPS location pinpointed!', 'success');
+            });
+            
+            window.geofenceMap.off('locationerror').on('locationerror', function(e) {
+                showToast('Permission Denied', 'Please enable Location services in your browser.', 'error');
+            });
+        };
+
         function filterEmployees() {
             const input = document.getElementById("employeeSearch").value.toLowerCase();
             const rows = document.querySelectorAll("#users-table tr.user-row");
-            rows.forEach(row => { 
-                row.style.display = row.innerText.toLowerCase().includes(input) ? "" : "none"; 
-            });
+            rows.forEach(row => { row.style.display = row.innerText.toLowerCase().includes(input) ? "" : "none"; });
         }
 
-        // --- DATA NORMALIZER ---
         function normalizeData(data, key) {
             if (!data) return [];
             if (Array.isArray(data)) return data.flat(Infinity).filter(Boolean);
@@ -842,533 +556,190 @@
             return [];
         }
 
-        // --- REFRESH DASHBOARD ---
         async function refreshDashboard(showToastMsg = false) {
             const syncIcon = document.getElementById('sync-icon');
             if (syncIcon) syncIcon.classList.add('fa-spin');
-            
             await Promise.all([ fetchUsers(), loadChartsData() ]);
-            
             if (syncIcon) syncIcon.classList.remove('fa-spin');
             if (showToastMsg) showToast('Refreshed', 'Dashboard data is up to date.', 'success');
         }
+        window.manualRefresh = function() { refreshDashboard(true); };
 
-        window.manualRefresh = function() { 
-            refreshDashboard(true); 
-        };
-
-        // --- INIT SCRIPT ---
         document.addEventListener('DOMContentLoaded', () => {
-            if (!sessionStorage.getItem('adminToken')) { 
-                window.location.href = '/admin_login.html'; 
-                return; 
-            }
-            if (document.documentElement.classList.contains('dark')) {
-                document.getElementById('theme-icon').className = 'fas fa-sun text-yellow-400';
-            }
-            refreshDashboard(false); 
-            setInterval(() => refreshDashboard(false), 30000); 
+            if (!sessionStorage.getItem('adminToken')) { window.location.href = '/admin_login.html'; return; }
+            if (document.documentElement.classList.contains('dark')) document.getElementById('theme-icon').className = 'fas fa-sun text-yellow-400';
+            refreshDashboard(false); setInterval(() => refreshDashboard(false), 30000); 
+
+            setTimeout(() => {
+                window.geofenceMap = L.map('geofence-map').setView([18.447396, 73.922308], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(window.geofenceMap);
+                window.geofenceMarker = L.marker([18.447396, 73.922308]).addTo(window.geofenceMap);
+
+                window.geofenceMap.on('click', function(e) {
+                    window.geofenceMarker.setLatLng(e.latlng);
+                    updateLiveCoordinatesDisplay(e.latlng.lat, e.latlng.lng);
+                });
+
+                L.Control.geocoder({ defaultMarkGeocode: false, placeholder: "Search city, building, or area..." })
+                .on('markgeocode', function(e) {
+                    const latlng = e.geocode.center;
+                    window.geofenceMap.setView(latlng, 17); 
+                    window.geofenceMarker.setLatLng(latlng);
+                    updateLiveCoordinatesDisplay(latlng.lat, latlng.lng);
+                }).addTo(window.geofenceMap);
+            }, 500); 
         });
 
-        // --- 🚀 FETCH USERS WITH ARTIFICIAL SHIMMER DELAY 🚀 ---
         async function fetchUsers() {
             const tableBody = document.getElementById('users-table');
-            
-            // Show Skeletons Before Fetch
             tableBody.innerHTML = Array(5).fill(`
                 <tr class="animate-shimmer border-b border-slate-100 dark:border-slate-700/50 last:border-0">
                     <td class="py-4 px-6"><div class="h-4 w-6 bg-slate-200 dark:bg-slate-700 rounded"></div></td>
-                    <td class="py-4 px-6">
-                        <div class="flex items-center">
-                            <div class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700"></div>
-                            <div class="ml-4 w-full max-w-[150px]">
-                                <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded mb-2 w-full"></div>
-                                <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-2/3"></div>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="py-4 px-6">
-                        <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded mb-2 w-32"></div>
-                        <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-20"></div>
-                    </td>
-                    <td class="py-4 px-6">
-                        <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded mb-2 w-28"></div>
-                        <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-36"></div>
-                    </td>
-                    <td class="py-4 px-6 text-right">
-                        <div class="flex justify-end gap-2">
-                            <div class="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-lg"></div>
-                            <div class="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-lg"></div>
-                            <div class="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-lg"></div>
-                        </div>
-                    </td>
+                    <td class="py-4 px-6"><div class="flex items-center"><div class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700"></div><div class="ml-4 w-full max-w-[150px]"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded mb-2 w-full"></div><div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-2/3"></div></div></div></td>
+                    <td class="py-4 px-6"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded mb-2 w-32"></div><div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-20"></div></td>
+                    <td class="py-4 px-6"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded mb-2 w-28"></div><div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-36"></div></td>
+                    <td class="py-4 px-6 text-right"><div class="flex justify-end gap-2"><div class="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-lg"></div><div class="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-lg"></div><div class="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-lg"></div></div></td>
                 </tr>
             `).join('');
-
             document.getElementById('total-employees').innerHTML = '<div class="h-8 w-16 bg-slate-200 dark:bg-slate-700 rounded-md animate-shimmer"></div>';
-
-            // 🚀 MAGIC: 0.8 SECOND DELAY TO ACTUALLY SEE THE BEAUTIFUL SKELETON 🚀
             await new Promise(resolve => setTimeout(resolve, 800));
 
             try {
                 const res = await fetch(`${API_BASE_URL}/users`);
                 if (!res.ok) throw new Error("API responded with status " + res.status);
-                
                 const data = await res.json();
                 allEmployeesList = normalizeData(data, 'users'); 
-                
-                // Replace Shimmer with Actual Data
                 document.getElementById('total-employees').textContent = allEmployeesList.length;
-                
                 if(allEmployeesList.length === 0) {
                     tableBody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-500 font-medium">No employees found. Add one to get started.</td></tr>`; 
                     return;
                 }
-
                 tableBody.innerHTML = allEmployeesList.map((user, index) => {
                     const empId = String(user.user_id || '0').padStart(4, '0');
                     const initial = String(user.full_name || 'U').charAt(0).toUpperCase();
-                    
                     let dateFormatted = ''; 
-                    try { 
-                        if(user.dob) {
-                            dateFormatted = new Date(user.dob).toISOString().split('T'); 
-                        }
-                    } catch(e) {}
-                    
+                    try { if(user.dob) dateFormatted = new Date(user.dob).toISOString().split('T')[0]; } catch(e) {}
                     const safeName = (user.full_name||'').replace(/'/g, "\\'"); 
                     const safeFather = (user.father_name||'').replace(/'/g, "\\'"); 
                     const safeEmail = (user.email||'').replace(/'/g, "\\'"); 
                     const safePhone = (user.phone||'').replace(/'/g, "\\'"); 
                     const safeAddress = (user.address||'').replace(/'/g, "\\'");
-
                     return `
                     <tr class="user-row hover:bg-blue-50/40 dark:hover:bg-slate-700/40 transition-colors group border-b border-slate-50 dark:border-slate-700">
                         <td class="py-4 px-6 text-sm font-semibold text-slate-400 group-hover:text-blue-500">${index + 1}.</td>
-                        <td class="py-4 px-6">
-                            <div class="flex items-center">
-                                <div class="min-w-[40px] h-10 w-10 rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400 flex items-center justify-center font-bold shadow-sm">${initial}</div>
-                                <div class="ml-4">
-                                    <div class="text-[15px] font-bold text-slate-800 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">${user.full_name || 'N/A'}</div>
-                                    <div class="text-xs font-semibold text-slate-400 mt-0.5 flex items-center gap-1.5">EMP-${empId}</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6">
-                            <div class="text-sm font-bold text-slate-700 dark:text-slate-200">${user.designation || '-'}</div>
-                            <div class="text-xs font-bold text-slate-500 mt-1">
-                                <span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-700/60 rounded-md border border-slate-200 dark:border-slate-600">${user.department || 'Unassigned'}</span>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6">
-                            <div class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2"><i class="fas fa-phone-alt text-slate-400 text-xs"></i> ${user.phone || '-'}</div>
-                            <div class="text-xs font-semibold text-slate-500 mt-1.5 flex items-center gap-2"><i class="fas fa-envelope text-slate-400 text-xs"></i> ${user.email || 'N/A'}</div>
-                        </td>
-                        <td class="py-4 px-6 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-xl shadow-sm overflow-hidden opacity-80 group-hover:opacity-100 transition-opacity">
-                                <button onclick="viewUser('${user.user_id}')" title="View Profile" class="px-3.5 py-2 text-slate-400 hover:text-teal-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"><i class="fas fa-eye text-sm"></i></button>
-                                <div class="w-px h-4 bg-slate-200 dark:bg-slate-700"></div>
-                                <button onclick="editUser('${user.user_id}', '${safeName}', '${safeFather}', '${safeEmail}', '${safePhone}', '${dateFormatted}', '${safeAddress}')" title="Edit Profile" class="px-3.5 py-2 text-slate-400 hover:text-blue-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"><i class="fas fa-pen text-sm"></i></button>
-                                <div class="w-px h-4 bg-slate-200 dark:bg-slate-700"></div>
-                                <button onclick="resetDevice('${user.user_id}')" title="Unlock Device" class="px-3.5 py-2 text-slate-400 hover:text-orange-500 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"><i class="fas fa-unlock-alt text-sm"></i></button>
-                                <div class="w-px h-4 bg-slate-200 dark:bg-slate-700"></div>
-                                <button onclick="delUser('${user.user_id}')" title="Delete User" class="px-3.5 py-2 text-slate-400 hover:text-red-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"><i class="fas fa-trash-alt text-sm"></i></button>
-                            </div>
-                        </td>
+                        <td class="py-4 px-6"><div class="flex items-center"><div class="min-w-[40px] h-10 w-10 rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400 flex items-center justify-center font-bold shadow-sm">${initial}</div><div class="ml-4"><div class="text-[15px] font-bold text-slate-800 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">${user.full_name || 'N/A'}</div><div class="text-xs font-semibold text-slate-400 mt-0.5 flex items-center gap-1.5">EMP-${empId}</div></div></div></td>
+                        <td class="py-4 px-6"><div class="text-sm font-bold text-slate-700 dark:text-slate-200">${user.designation || '-'}</div><div class="text-xs font-bold text-slate-500 mt-1"><span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-700/60 rounded-md border border-slate-200 dark:border-slate-600">${user.department || 'Unassigned'}</span></div></td>
+                        <td class="py-4 px-6"><div class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2"><i class="fas fa-phone-alt text-slate-400 text-xs"></i> ${user.phone || '-'}</div><div class="text-xs font-semibold text-slate-500 mt-1.5 flex items-center gap-2"><i class="fas fa-envelope text-slate-400 text-xs"></i> ${user.email || 'N/A'}</div></td>
+                        <td class="py-4 px-6 text-right whitespace-nowrap"><div class="inline-flex items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-xl shadow-sm overflow-hidden opacity-80 group-hover:opacity-100 transition-opacity"><button onclick="viewUser('${user.user_id}')" title="View Profile" class="px-3.5 py-2 text-slate-400 hover:text-teal-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"><i class="fas fa-eye text-sm"></i></button><div class="w-px h-4 bg-slate-200 dark:bg-slate-700"></div><button onclick="editUser('${user.user_id}', '${safeName}', '${safeFather}', '${safeEmail}', '${safePhone}', '${dateFormatted}', '${safeAddress}')" title="Edit Profile" class="px-3.5 py-2 text-slate-400 hover:text-blue-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"><i class="fas fa-pen text-sm"></i></button><div class="w-px h-4 bg-slate-200 dark:bg-slate-700"></div><button onclick="resetDevice('${user.user_id}')" title="Unlock Device" class="px-3.5 py-2 text-slate-400 hover:text-orange-500 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"><i class="fas fa-unlock-alt text-sm"></i></button><div class="w-px h-4 bg-slate-200 dark:bg-slate-700"></div><button onclick="delUser('${user.user_id}')" title="Delete User" class="px-3.5 py-2 text-slate-400 hover:text-red-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"><i class="fas fa-trash-alt text-sm"></i></button></div></td>
                     </tr>`;
                 }).join('');
-                
-            } catch (e) { 
-                tableBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-500 font-bold">Error Loading Users: ${e.message}</td></tr>`; 
-            }
+            } catch (e) { tableBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-500 font-bold">Error Loading Users: ${e.message}</td></tr>`; }
         }
 
-        // --- 🚀 LOAD CHARTS WITH ARTIFICIAL SHIMMER DELAY 🚀 ---
         async function loadChartsData() {
-            // Show Skeleton for KPI
             document.getElementById('pending-leaves').innerHTML = '<div class="h-8 w-16 bg-slate-200 dark:bg-slate-700 rounded-md animate-shimmer"></div>';
-            
-            // Show Chart Skeletons
-            const barSkeleton = document.getElementById('bar-skeleton');
-            const pieSkeleton = document.getElementById('pie-skeleton');
-            if (barSkeleton) barSkeleton.classList.remove('hidden');
-            if (pieSkeleton) pieSkeleton.classList.remove('hidden');
-
-            // 🚀 MAGIC: 0.8 SECOND DELAY TO ACTUALLY SEE THE BEAUTIFUL SKELETON 🚀
+            const barSkeleton = document.getElementById('bar-skeleton'), pieSkeleton = document.getElementById('pie-skeleton');
+            if (barSkeleton) barSkeleton.classList.remove('hidden'); if (pieSkeleton) pieSkeleton.classList.remove('hidden');
             await new Promise(resolve => setTimeout(resolve, 800));
 
             try {
-                const attRes = await fetch(`${API_BASE_URL}/attendance`); 
-                const leavesRes = await fetch(`${API_BASE_URL}/leaves`);
-                
-                const attData = normalizeData(await attRes.json(), 'attendance'); 
-                const leavesData = normalizeData(await leavesRes.json(), 'leaves');
+                const attRes = await fetch(`${API_BASE_URL}/attendance`), leavesRes = await fetch(`${API_BASE_URL}/leaves`);
+                const attData = normalizeData(await attRes.json(), 'attendance'), leavesData = normalizeData(await leavesRes.json(), 'leaves');
                 
                 let pending = 0, approved = 0, rejected = 0;
-                leavesData.forEach(l => { 
-                    if (l.status === 'Pending') pending++; 
-                    else if (l.status === 'Approved') approved++; 
-                    else if (l.status === 'Rejected') rejected++; 
-                });
+                leavesData.forEach(l => { if (l.status === 'Pending') pending++; else if (l.status === 'Approved') approved++; else if (l.status === 'Rejected') rejected++; });
                 
-                // Hide Skeletons & Inject Actual Values
                 document.getElementById('pending-leaves').textContent = pending;
-                if (barSkeleton) barSkeleton.classList.add('hidden');
-                if (pieSkeleton) pieSkeleton.classList.add('hidden');
+                if (barSkeleton) barSkeleton.classList.add('hidden'); if (pieSkeleton) pieSkeleton.classList.add('hidden');
                 
-                const isDark = document.documentElement.classList.contains('dark'); 
-                const textColor = isDark ? '#94a3b8' : '#64748b'; 
-                const gridColor = isDark ? '#334155' : '#e2e8f0';
-                
-                // Leaves Chart
+                const isDark = document.documentElement.classList.contains('dark'), textColor = isDark ? '#94a3b8' : '#64748b', gridColor = isDark ? '#334155' : '#e2e8f0';
                 const ctx2 = document.getElementById('leavesChart').getContext('2d');
                 if (leavesChartInstance) leavesChartInstance.destroy();
-                leavesChartInstance = new Chart(ctx2, { 
-                    type: 'doughnut', 
-                    data: { 
-                        labels: ['Approved', 'Pending', 'Rejected'], 
-                        datasets: [{ 
-                            data: [approved, pending, rejected], 
-                            backgroundColor: ['#10B981', '#F59E0B', '#EF4444'], 
-                            borderWidth: 0, 
-                            hoverOffset: 4 
-                        }] 
-                    }, 
-                    options: { 
-                        responsive: true, 
-                        maintainAspectRatio: false, 
-                        cutout: '75%', 
-                        plugins: { 
-                            legend: { 
-                                position: 'bottom', 
-                                labels: { color: textColor, usePointStyle: true, padding: 20, font: {family: 'Inter', weight: 'bold'} } 
-                            } 
-                        } 
-                    } 
-                });
+                leavesChartInstance = new Chart(ctx2, { type: 'doughnut', data: { labels: ['Approved', 'Pending', 'Rejected'], datasets: [{ data: [approved, pending, rejected], backgroundColor: ['#10B981', '#F59E0B', '#EF4444'], borderWidth: 0, hoverOffset: 4 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'bottom', labels: { color: textColor, usePointStyle: true, padding: 20, font: {family: 'Inter', weight: 'bold'} } } } } });
                 
-                // Attendance Trend Logic
-                const labels = []; 
-                const counts = [];
+                const labels = [], counts = [];
                 for (let i = 6; i >= 0; i--) {
-                    const d = new Date(); 
-                    d.setDate(d.getDate() - i); 
-                    labels.push(d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })); 
-                    
+                    const d = new Date(); d.setDate(d.getDate() - i); labels.push(d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })); 
                     const targetDateStr = d.toLocaleDateString('en-US'); 
-                    counts.push(attData.filter(r => { 
-                        if (!r.clock_in_time) return false; 
-                        try { 
-                            return new Date(r.clock_in_time).toLocaleDateString('en-US') === targetDateStr; 
-                        } catch(e) { 
-                            return false; 
-                        } 
-                    }).length);
+                    counts.push(attData.filter(r => { if (!r.clock_in_time) return false; try { return new Date(r.clock_in_time).toLocaleDateString('en-US') === targetDateStr; } catch(e) { return false; } }).length);
                 }
                 
-                // Attendance Bar Chart
                 const ctx1 = document.getElementById('attendanceChart').getContext('2d');
-                let gradient = ctx1.createLinearGradient(0, 0, 0, 400); 
-                gradient.addColorStop(0, '#3B82F6'); 
-                gradient.addColorStop(1, '#6366F1');
-                
+                let gradient = ctx1.createLinearGradient(0, 0, 0, 400); gradient.addColorStop(0, '#3B82F6'); gradient.addColorStop(1, '#6366F1');
                 if (attendanceChartInstance) attendanceChartInstance.destroy();
-                attendanceChartInstance = new Chart(ctx1, { 
-                    type: 'bar', 
-                    data: { 
-                        labels: labels, 
-                        datasets: [{ 
-                            label: 'Check-ins', 
-                            data: counts, 
-                            backgroundColor: gradient, 
-                            borderRadius: 6, 
-                            barThickness: 24 
-                        }] 
-                    }, 
-                    options: { 
-                        responsive: true, 
-                        maintainAspectRatio: false, 
-                        plugins: { legend: { display: false } }, 
-                        scales: { 
-                            y: { 
-                                beginAtZero: true, 
-                                grid: { color: gridColor, drawBorder: false }, 
-                                ticks: { color: textColor, precision: 0, stepSize: 1, font: {family: 'Inter'} } 
-                            }, 
-                            x: { 
-                                grid: { display: false, drawBorder: false }, 
-                                ticks: { color: textColor, font: {family: 'Inter', weight: '500'} } 
-                            } 
-                        } 
-                    } 
-                });
-            } catch (e) { 
-                console.error("Error loading charts:", e); 
-            }
+                attendanceChartInstance = new Chart(ctx1, { type: 'bar', data: { labels: labels, datasets: [{ label: 'Check-ins', data: counts, backgroundColor: gradient, borderRadius: 6, barThickness: 24 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, precision: 0, stepSize: 1, font: {family: 'Inter'} } }, x: { grid: { display: false, drawBorder: false }, ticks: { color: textColor, font: {family: 'Inter', weight: '500'} } } } } });
+            } catch (e) { console.error("Error loading charts:", e); }
         }
 
-        // --- FORM SUBMISSIONS ---
-
-        // 1. Submit Employee Form
         window.submitEmployeeForm = async function(e) {
             e.preventDefault();
-            
-            const userId = document.getElementById('userId').value;
-            const isEditing = userId !== '';
-            
-            const body = {
-                fullName: document.getElementById('fullName').value, 
-                fatherName: document.getElementById('fatherName').value, 
-                dob: document.getElementById('dob').value, 
-                gender: document.getElementById('gender').value, 
-                email: document.getElementById('email').value, 
-                phone: document.getElementById('phone').value, 
-                address: document.getElementById('address').value, 
-                designation: document.getElementById('designation').value, 
-                department: document.getElementById('department').value, 
-                emergencyName: document.getElementById('emergencyName').value, 
-                emergencyPhone: document.getElementById('emergencyPhone').value, 
-                aadhaar: document.getElementById('aadhaar').value, 
-                pan: document.getElementById('pan').value
-            };
-            
-            if (!body.fullName || !body.email) {
-                return showToast('Warning', 'Name and Email are mandatory.', 'error');
-            }
-            
-            const saveBtn = document.getElementById('save-employee-btn'); 
-            const originalText = saveBtn.innerHTML;
-            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Processing...'; 
-            saveBtn.disabled = true;
-
+            const userId = document.getElementById('userId').value, isEditing = userId !== '';
+            const body = { fullName: document.getElementById('fullName').value, fatherName: document.getElementById('fatherName').value, dob: document.getElementById('dob').value, gender: document.getElementById('gender').value, email: document.getElementById('email').value, phone: document.getElementById('phone').value, address: document.getElementById('address').value, designation: document.getElementById('designation').value, department: document.getElementById('department').value, emergencyName: document.getElementById('emergencyName').value, emergencyPhone: document.getElementById('emergencyPhone').value, aadhaar: document.getElementById('aadhaar').value, pan: document.getElementById('pan').value };
+            if (!body.fullName || !body.email) return showToast('Warning', 'Name and Email are mandatory.', 'error');
+            const saveBtn = document.getElementById('save-employee-btn'), originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Processing...'; saveBtn.disabled = true;
             try {
-                const url = isEditing ? `${API_BASE_URL}/users/${userId}` : `${API_BASE_URL}/users`;
-                const method = isEditing ? 'PUT' : 'POST';
-
-                const res = await fetch(url, { 
-                    method: method, 
-                    headers: { 'Content-Type': 'application/json' }, 
-                    body: JSON.stringify(body) 
-                });
-                
-                const responseText = await res.text();
-                
-                saveBtn.innerHTML = originalText; 
-                saveBtn.disabled = false;
-                
-                if (res.ok) { 
-                    closeAddEmployeeModal(); 
-                    refreshDashboard(); 
-                    if (isEditing) {
-                        showToast('Update Successful', 'Employee profile updated successfully!', 'success');
-                    } else {
-                        showToast('Employee Created!', 'Welcome Email and App link has been sent.', 'success');
-                    }
-                } else {
-                    let errorMsg = 'Server rejected the request.';
-                    try { 
-                        errorMsg = JSON.parse(responseText).error || errorMsg; 
-                    } catch(parseErr) { 
-                        errorMsg = responseText; 
-                    }
-                    showToast('Backend Error', errorMsg, 'error');
-                }
-            } catch(err) { 
-                saveBtn.innerHTML = originalText; 
-                saveBtn.disabled = false; 
-                showToast('Network Error', err.message, 'error'); 
-            }
+                const url = isEditing ? `${API_BASE_URL}/users/${userId}` : `${API_BASE_URL}/users`, method = isEditing ? 'PUT' : 'POST';
+                const res = await fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), responseText = await res.text();
+                saveBtn.innerHTML = originalText; saveBtn.disabled = false;
+                if (res.ok) { closeAddEmployeeModal(); refreshDashboard(); if (isEditing) { showToast('Update Successful', 'Employee profile updated successfully!', 'success'); } else { showToast('Employee Created!', 'Welcome Email and App link has been sent.', 'success'); } } else { let errorMsg = 'Server rejected the request.'; try { errorMsg = JSON.parse(responseText).error || errorMsg; } catch(parseErr) { errorMsg = responseText; } showToast('Backend Error', errorMsg, 'error'); }
+            } catch(err) { saveBtn.innerHTML = originalText; saveBtn.disabled = false; showToast('Network Error', err.message, 'error'); }
         };
 
-        // 2. Submit Manual Attendance
         window.submitManualForm = async function(e) {
-            e.preventDefault();
-            const btn = document.getElementById('submitBtn'); 
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...'; 
-            btn.disabled = true;
-
-            const data = Object.fromEntries(new FormData(e.target).entries());
-            
+            e.preventDefault(); const btn = document.getElementById('submitBtn'), originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...'; btn.disabled = true;
             try {
-                const res = await fetch(`${API_BASE_URL}/manual-attendance`, { 
-                    method: 'POST', 
-                    headers: {'Content-Type': 'application/json'}, 
-                    body: JSON.stringify(data) 
-                });
-                
-                if(res.ok) { 
-                    closeManualModal(); 
-                    refreshDashboard(); 
-                    showToast('Success', 'Manual attendance logged successfully!', 'success'); 
-                } else { 
-                    const errorJson = await res.json();
-                    showToast('Error', errorJson.error || 'Error recording attendance', 'error'); 
-                }
-            } catch(err) { 
-                showToast('Network Error', 'Failed to record manual attendance.', 'error'); 
-            } finally { 
-                btn.innerHTML = originalText; 
-                btn.disabled = false; 
-            }
+                const res = await fetch(`${API_BASE_URL}/manual-attendance`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.fromEntries(new FormData(e.target).entries())) });
+                if(res.ok) { closeManualModal(); refreshDashboard(); showToast('Success', 'Manual attendance logged successfully!', 'success'); } else { const errorJson = await res.json(); showToast('Error', errorJson.error || 'Error recording attendance', 'error'); }
+            } catch(err) { showToast('Network Error', 'Failed to record manual attendance.', 'error'); } finally { btn.innerHTML = originalText; btn.disabled = false; }
         };
 
-        // 3. Submit Settings
         window.submitSettingsForm = async function(e) {
-            e.preventDefault();
-            const btn = document.getElementById('save-settings-btn');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...';
-            btn.disabled = true;
-
-            const payload = {
-                latitude: parseFloat(document.getElementById('geoLat').value),
-                longitude: parseFloat(document.getElementById('geoLng').value),
-                radius: parseInt(document.getElementById('geoRadius').value),
-                supportPhone: document.getElementById('supportPhone').value,
-                supportEmail: document.getElementById('supportEmail').value
-            };
-
+            e.preventDefault(); const btn = document.getElementById('save-settings-btn'), originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...'; btn.disabled = true;
+            const payload = { latitude: parseFloat(document.getElementById('geoLat').value), longitude: parseFloat(document.getElementById('geoLng').value), radius: parseInt(document.getElementById('geoRadius').value), supportPhone: document.getElementById('supportPhone').value, supportEmail: document.getElementById('supportEmail').value };
             try {
-                const res = await fetch(`${API_BASE_URL}/settings`, {
-                    method: 'PUT', 
-                    headers: {'Content-Type': 'application/json'}, 
-                    body: JSON.stringify(payload)
-                });
-                
-                if(res.ok) {
-                    showToast('Success', 'System settings updated!', 'success');
-                    closeSettingsModal();
-                } else {
-                    const err = await res.json();
-                    showToast('Error', err.error || 'Failed to update settings', 'error');
-                }
-            } catch(err) {
-                showToast('Network Error', 'Cannot connect to server.', 'error');
-            } finally {
-                btn.innerHTML = originalText; 
-                btn.disabled = false;
-            }
+                const res = await fetch(`${API_BASE_URL}/settings`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+                if(res.ok) { showToast('Success', 'System settings updated!', 'success'); closeSettingsModal(); } else { const err = await res.json(); showToast('Error', err.error || 'Failed to update settings', 'error'); }
+            } catch(err) { showToast('Network Error', 'Cannot connect to server.', 'error'); } finally { btn.innerHTML = originalText; btn.disabled = false; }
         };
 
-        // 4. Submit Broadcast Announcement
         window.submitBroadcastForm = async function(e) {
-            e.preventDefault();
-            const btn = document.getElementById('save-broadcast-btn');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Sending...'; 
-            btn.disabled = true;
-
+            e.preventDefault(); const btn = document.getElementById('save-broadcast-btn'), originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Sending...'; btn.disabled = true;
             try {
-                const res = await fetch(`${API_BASE_URL}/broadcast`, {
-                    method: 'POST', 
-                    headers: {'Content-Type': 'application/json'}, 
-                    body: JSON.stringify({ message: document.getElementById('broadcastMsg').value })
-                });
-                
-                if(res.ok) {
-                    closeBroadcastModal(); 
-                    setTimeout(() => {
-                        showToast('Success', 'Announcement Broadcasted to all employees!', 'success');
-                    }, 200); 
-                } else {
-                    showToast('Error', 'Failed to send broadcast', 'error');
-                }
-            } catch(err) { 
-                showToast('Network Error', 'Cannot connect to server.', 'error'); 
-            } finally { 
-                btn.innerHTML = originalText; 
-                btn.disabled = false; 
-            }
+                const res = await fetch(`${API_BASE_URL}/broadcast`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message: document.getElementById('broadcastMsg').value }) });
+                if(res.ok) { closeBroadcastModal(); setTimeout(() => { showToast('Success', 'Announcement Broadcasted to all employees!', 'success'); }, 200); } else { showToast('Error', 'Failed to send broadcast', 'error'); }
+            } catch(err) { showToast('Network Error', 'Cannot connect to server.', 'error'); } finally { btn.innerHTML = originalText; btn.disabled = false; }
         };
 
-        // --- MANAGE EMPLOYEES (VIEW / EDIT / DEL / RESET) ---
         window.viewUser = function(id) {
             const user = allEmployeesList.find(u => String(u.user_id) === String(id));
             if(!user) return showToast('Error', 'User data not found.', 'error');
-            
-            let dateFormatted = '-'; 
-            try { 
-                if(user.dob) dateFormatted = new Date(user.dob).toLocaleDateString('en-GB'); 
-            } catch(e) {}
-            
-            document.getElementById('view-avatar').textContent = String(user.full_name || 'U').charAt(0).toUpperCase();
-            document.getElementById('view-title').textContent = user.full_name || 'N/A';
-            document.getElementById('view-subtitle').textContent = `ID: #${String(user.user_id || '0').padStart(4, '0')}`;
-            
-            document.getElementById('v-name').textContent = user.full_name || '-'; 
-            document.getElementById('v-father').textContent = user.father_name || '-'; 
-            document.getElementById('v-dob').textContent = dateFormatted; 
-            document.getElementById('v-gender').textContent = user.gender || '-'; 
-            document.getElementById('v-email').textContent = user.email || '-'; 
-            document.getElementById('v-phone').textContent = user.phone || '-'; 
-            document.getElementById('v-address').textContent = user.address || '-'; 
-            document.getElementById('v-designation').textContent = user.designation || '-'; 
-            document.getElementById('v-department').textContent = user.department || '-'; 
-            document.getElementById('v-ename').textContent = user.emergency_name || '-'; 
-            document.getElementById('v-ephone').textContent = user.emergency_phone || '-'; 
-            
-            document.getElementById('v-aadhaar').textContent = user.aadhaar ? user.aadhaar.replace(/.(?=.{4})/g, 'X') : 'Not Provided'; 
-            document.getElementById('v-pan').textContent = user.pan || 'Not Provided';
-            
+            let dateFormatted = '-'; try { if(user.dob) dateFormatted = new Date(user.dob).toLocaleDateString('en-GB'); } catch(e) {}
+            document.getElementById('view-avatar').textContent = String(user.full_name || 'U').charAt(0).toUpperCase(); document.getElementById('view-title').textContent = user.full_name || 'N/A'; document.getElementById('view-subtitle').textContent = `ID: #${String(user.user_id || '0').padStart(4, '0')}`;
+            document.getElementById('v-name').textContent = user.full_name || '-'; document.getElementById('v-father').textContent = user.father_name || '-'; document.getElementById('v-dob').textContent = dateFormatted; document.getElementById('v-gender').textContent = user.gender || '-'; document.getElementById('v-email').textContent = user.email || '-'; document.getElementById('v-phone').textContent = user.phone || '-'; document.getElementById('v-address').textContent = user.address || '-'; document.getElementById('v-designation').textContent = user.designation || '-'; document.getElementById('v-department').textContent = user.department || '-'; document.getElementById('v-ename').textContent = user.emergency_name || '-'; document.getElementById('v-ephone').textContent = user.emergency_phone || '-'; document.getElementById('v-aadhaar').textContent = user.aadhaar ? user.aadhaar.replace(/.(?=.{4})/g, 'X') : 'Not Provided'; document.getElementById('v-pan').textContent = user.pan || 'Not Provided';
             document.getElementById('view-employee-modal').classList.add('active');
         };
 
         window.editUser = function(id, name, fatherName, email, phone, dob, address) {
-            document.getElementById('employee-form').reset();
-            document.getElementById('modal-title').innerHTML = '<i class="fas fa-user-edit text-blue-500"></i> Edit Employee Profile';
-            
-            document.getElementById('userId').value = id; 
-            document.getElementById('fullName').value = name; 
-            document.getElementById('fatherName').value = fatherName; 
-            document.getElementById('email').value = email; 
-            document.getElementById('phone').value = phone; 
-            document.getElementById('dob').value = dob; 
-            document.getElementById('address').value = address;
-            
+            document.getElementById('employee-form').reset(); document.getElementById('modal-title').innerHTML = '<i class="fas fa-user-edit text-blue-500"></i> Edit Employee Profile';
+            document.getElementById('userId').value = id; document.getElementById('fullName').value = name; document.getElementById('fatherName').value = fatherName; document.getElementById('email').value = email; document.getElementById('phone').value = phone; document.getElementById('dob').value = dob; document.getElementById('address').value = address;
             const user = allEmployeesList.find(u => String(u.user_id) === String(id));
-            if (user) {
-                if(user.gender) document.getElementById('gender').value = user.gender; 
-                if(user.designation) document.getElementById('designation').value = user.designation; 
-                if(user.department) document.getElementById('department').value = user.department; 
-                if(user.emergency_name) document.getElementById('emergencyName').value = user.emergency_name; 
-                if(user.emergency_phone) document.getElementById('emergencyPhone').value = user.emergency_phone; 
-                if(user.aadhaar) document.getElementById('aadhaar').value = user.aadhaar; 
-                if(user.pan) document.getElementById('pan').value = user.pan;
-            }
-            
+            if (user) { if(user.gender) document.getElementById('gender').value = user.gender; if(user.designation) document.getElementById('designation').value = user.designation; if(user.department) document.getElementById('department').value = user.department; if(user.emergency_name) document.getElementById('emergencyName').value = user.emergency_name; if(user.emergency_phone) document.getElementById('emergencyPhone').value = user.emergency_phone; if(user.aadhaar) document.getElementById('aadhaar').value = user.aadhaar; if(user.pan) document.getElementById('pan').value = user.pan; }
             document.getElementById('employee-modal').classList.add('active');
         };
 
         window.delUser = async function(id) {
             if(confirm('Delete user? This cannot be undone.')) {
-                try {
-                    const res = await fetch(`${API_BASE_URL}/users/${id}`, { method: 'DELETE' });
-                    if(res.ok) { 
-                        refreshDashboard(); 
-                        showToast('Deleted', 'Employee removed successfully.', 'success'); 
-                    } else {
-                        showToast('Error', 'Server refused to delete.', 'error');
-                    }
-                } catch(e) { 
-                    showToast('Network Error', 'Failed to delete user.', 'error'); 
-                }
+                try { const res = await fetch(`${API_BASE_URL}/users/${id}`, { method: 'DELETE' }); if(res.ok) { refreshDashboard(); showToast('Deleted', 'Employee removed successfully.', 'success'); } else { showToast('Error', 'Server refused to delete.', 'error'); } } catch(e) { showToast('Network Error', 'Failed to delete user.', 'error'); }
             }
         };
 
         window.resetDevice = async function(id) {
             if(confirm("Unlock Device?\nThis will allow the employee to log in from a NEW mobile phone. Are you sure?")) {
-                try {
-                    const res = await fetch(`${API_BASE_URL}/reset-device/${id}`, { method: 'POST' });
-                    if(res.ok) {
-                        showToast('Device Unlocked', 'The employee can now log in from a new device.', 'success');
-                    } else {
-                        const err = await res.json();
-                        showToast('Error', err.error || 'Failed to unlock device.', 'error');
-                    }
-                } catch(e) { 
-                    showToast('Network Error', 'Failed to connect to server.', 'error'); 
-                }
+                try { const res = await fetch(`${API_BASE_URL}/reset-device/${id}`, { method: 'POST' }); if(res.ok) { showToast('Device Unlocked', 'The employee can now log in from a new device.', 'success'); } else { const err = await res.json(); showToast('Error', err.error || 'Failed to unlock device.', 'error'); } } catch(e) { showToast('Network Error', 'Failed to connect to server.', 'error'); }
             }
         };
     </script>
